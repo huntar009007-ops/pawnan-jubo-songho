@@ -311,6 +311,30 @@ app.get('/api/admin/activity', requireAuth, requireAdmin, wrap(async (req, res) 
   });
 }));
 
+/* ------------------------------------------------- member showcase (ছবিসহ সদস্য) */
+/* Public: the photo+name cards the admin puts on the landing page. */
+app.get('/api/showcase', wrap(async (req, res) => {
+  const rows = await db.q('SELECT * FROM showcase_members ORDER BY created_at ASC');
+  ok(res, { members: rows.map((r) => ({ id: r.id, name: r.name, roleLabel: r.role_label, photoData: r.photo_data || '' })) });
+}));
+
+/* Admin only: add a showcase member (name + photo, one by one). */
+app.post('/api/admin/showcase', requireAuth, requireAdmin, wrap(async (req, res) => {
+  const { name, roleLabel = 'সদস্য', photoData = '' } = req.body || {};
+  if (!name || !String(name).trim()) return fail(res, 400, 'A name is required', 'নাম লিখুন');
+  if (!validPhoto(photoData)) return fail(res, 400, 'Photo is too large or invalid', 'ছবিটা বড় বা সঠিক নয়');
+  const id = sec.uid('sc_');
+  await db.q('INSERT INTO showcase_members (id, name, role_label, photo_data, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    [id, String(name).trim(), String(roleLabel || 'সদস্য').trim() || 'সদস্য', photoData, req.user.id, now()]);
+  ok(res, { id });
+}));
+
+/* Admin only: remove a showcase member. */
+app.delete('/api/admin/showcase/:id', requireAuth, requireAdmin, wrap(async (req, res) => {
+  await db.q('DELETE FROM showcase_members WHERE id = ?', [req.params.id]);
+  ok(res, {});
+}));
+
 /* Admin only: block a member — they can no longer log in or use the app
    (their existing sessions are ended). The admin cannot block himself. */
 app.post('/api/admin/members/:id/block', requireAuth, requireAdmin, wrap(async (req, res) => {

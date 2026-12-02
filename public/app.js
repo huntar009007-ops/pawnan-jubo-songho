@@ -106,6 +106,18 @@ document.getElementById('lightbox').addEventListener('click', (e) => { if (e.tar
 /* ------------------------------------------------------------------- auth */
 const landingEl = document.getElementById('landing');
 const appEl = document.getElementById('app');
+async function loadShowcase() {
+  try {
+    const r = await api('/showcase');
+    const sec = document.getElementById('showcaseSection');
+    const grid = document.getElementById('showcaseGrid');
+    if (!r.members || !r.members.length) { sec.classList.add('hidden'); return; }
+    grid.innerHTML = r.members.map((m) => `
+      <div class="sc-card">${avatarHtml(m.photoData, m.name, true)}<div class="sc-name">${esc(m.name)}</div><div class="sc-role">${esc(m.roleLabel)}</div></div>`).join('');
+    sec.classList.remove('hidden');
+  } catch (e) { /* showcase is optional on the landing */ }
+}
+loadShowcase();
 document.getElementById('landingGallery').innerHTML = galleryHtml();
 bindGallery(landingEl);
 
@@ -233,9 +245,52 @@ async function renderHome() {
 
 /* ---------------------------------------------------------------- members */
 let allMembers = [];
+let scPhotoData = '';
 async function renderMembers() {
   const el = document.getElementById('view-members');
-  el.innerHTML = `<h2 class="view-title">সদস্য তালিকা</h2><input class="search-input" id="memberSearch" placeholder="নাম, এলাকা বা ভূমিকা দিয়ে খুঁজুন…"><div id="memberList"><p class="muted">লোড হচ্ছে…</p></div>`;
+  el.innerHTML = `<h2 class="view-title">সদস্য তালিকা</h2>${me.isAdmin ? `
+    <div class="card">
+      <h3>ছবিসহ সদস্য যোগ করুন</h3>
+      <p class="muted">এখানে যোগ করা সদস্যদের ছবি আর নাম ওয়েবসাইটের সামনের পেজে "আমাদের সদস্যরা" অংশে সবাই দেখতে পাবে। এক এক করে যোগ করুন।</p>
+      <form class="inline-form" id="scForm">
+        <label>নাম<input id="scName" required placeholder="সদস্যের নাম"></label>
+        <label>পদবি<input id="scRole" placeholder="সদস্য"></label>
+        <div class="photo-row"><img id="scPhotoPreview" class="avatar-preview hidden" alt=""><label class="btn-secondary file-btn">ছবি বেছে নিন<input id="scPhoto" type="file" accept="image/*" hidden></label></div>
+        <p class="form-error" id="scError"></p>
+        <button class="btn-primary" type="submit">যোগ করুন</button>
+      </form>
+      <div id="scAdminList"></div>
+    </div>` : ''}<input class="search-input" id="memberSearch" placeholder="নাম, এলাকা বা ভূমিকা দিয়ে খুঁজুন…"><div id="memberList"><p class="muted">লোড হচ্ছে…</p></div>`;
+  if (me.isAdmin) {
+    scPhotoData = '';
+    const drawScList = async () => {
+      try {
+        const r = await api('/showcase');
+        const box = document.getElementById('scAdminList');
+        box.innerHTML = (r.members || []).map((m) => `
+          <div class="sc-admin-row">${avatarHtml(m.photoData, m.name)}<span class="m-info"><span class="m-name">${esc(m.name)}</span><br><span class="m-sub">${esc(m.roleLabel)}</span></span><button type="button" class="btn-danger" data-sc-del="${m.id}">সরান</button></div>`).join('');
+        box.querySelectorAll('[data-sc-del]').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('এই সদস্যকে সামনের পেজ থেকে সরিয়ে দেবেন?')) return;
+          try { await api('/admin/showcase/' + b.dataset.scDel, { method: 'DELETE' }); toast('সরানো হয়েছে'); drawScList(); } catch (ex) { toast(ex.message); }
+        }));
+      } catch (e) { /* ignore */ }
+    };
+    drawScList();
+    document.getElementById('scPhoto').addEventListener('change', (e) => readPhoto(e.target, (d) => {
+      scPhotoData = d || '';
+      const pv = document.getElementById('scPhotoPreview');
+      if (d) { pv.src = d; pv.classList.remove('hidden'); } else pv.classList.add('hidden');
+    }));
+    document.getElementById('scForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('scError'); err.textContent = '';
+      try {
+        await api('/admin/showcase', { method: 'POST', body: { name: document.getElementById('scName').value.trim(), roleLabel: document.getElementById('scRole').value.trim() || 'সদস্য', photoData: scPhotoData } });
+        toast('সদস্য যোগ হয়েছে — সামনের পেজে দেখা যাচ্ছে');
+        renderMembers();
+      } catch (ex) { err.textContent = ex.message; }
+    });
+  }
   try {
     const r = await api('/members');
     allMembers = r.members;
