@@ -346,11 +346,6 @@ app.get('/api/fund', requireAuth, wrap(async (req, res) => {
   const t = await fundTotals();
   ok(res, { entries: rows.map(fundView), totalTaka: t.totalIn, totalIn: t.totalIn, totalOut: t.totalOut, balance: t.balance });
 }));
-app.get('/api/public/fund', wrap(async (req, res) => {
-  const rows = await db.q('SELECT * FROM fund_entries ORDER BY entry_date DESC, created_at DESC LIMIT 500');
-  const t = await fundTotals();
-  ok(res, { entries: rows.map(fundView), totalIn: t.totalIn, totalOut: t.totalOut, balance: t.balance });
-}));
 app.post('/api/fund', requireAuth, requireAdmin, wrap(async (req, res) => {
   const { memberName, amountTaka, entryDate, note = '', kind = 'in' } = req.body || {};
   const amount = Math.round(Number(amountTaka));

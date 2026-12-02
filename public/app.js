@@ -175,23 +175,7 @@ async function loadShowcase() {
 }
 loadShowcase();
 
-async function loadPublicFund() {
-  const listEl = document.getElementById('pubFundList');
-  if (!listEl) return;
-  try {
-    const r = await api('/public/fund');
-    document.getElementById('pubFundTotals').innerHTML = `
-      <div class="fs-box in"><span class="fs-lbl">মোট আয়</span><span class="fs-amt">৳ ${toBn((r.totalIn || 0).toLocaleString('en-IN'))}</span></div>
-      <div class="fs-box out"><span class="fs-lbl">মোট ব্যয়</span><span class="fs-amt">৳ ${toBn((r.totalOut || 0).toLocaleString('en-IN'))}</span></div>
-      <div class="fs-box bal"><span class="fs-lbl">ব্যালেন্স</span><span class="fs-amt">৳ ${toBn((r.balance || 0).toLocaleString('en-IN'))}</span></div>`;
-    listEl.innerHTML = (r.entries || []).map((f) => `
-      <div class="pub-fund-row ${f.kind === 'out' ? 'is-out' : 'is-in'}">
-        <div><strong>${esc(f.memberName)}</strong><br><span class="muted">${fmtDate(f.entryDate)}${f.note ? ' · ' + esc(f.note) : ''}</span></div>
-        <span class="amt">${f.kind === 'out' ? '−' : '+'} ৳ ${toBn(f.amountTaka.toLocaleString('en-IN'))}</span>
-      </div>`).join('') || '<p class="muted">এখনো কোনো এন্ট্রি নেই — চাঁদা ওঠা শুরু হলেই এখানে সবাই দেখতে পাবে।</p>';
-  } catch (e) { listEl.innerHTML = '<p class="muted">হিসাব লোড করা যায়নি।</p>'; }
-}
-loadPublicFund();
+
 document.getElementById('landingGallery').innerHTML = galleryHtml();
 bindGallery(landingEl);
 
