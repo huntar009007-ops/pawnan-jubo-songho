@@ -66,6 +66,13 @@ const SCHEMA = [
     created_by TEXT NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS banners (
+    id TEXT PRIMARY KEY,
+    title TEXT DEFAULT '',
+    photo_data TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS showcase_members (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

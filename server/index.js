@@ -311,6 +311,29 @@ app.get('/api/admin/activity', requireAuth, requireAdmin, wrap(async (req, res) 
   });
 }));
 
+/* ------------------------------------------------- ad banners (বিজ্ঞাপনের ছবি) */
+/* Public: banner photos shown at the very top (landing + app home). */
+app.get('/api/banners', wrap(async (req, res) => {
+  const rows = await db.q('SELECT * FROM banners ORDER BY created_at ASC');
+  ok(res, { banners: rows.map((r) => ({ id: r.id, title: r.title || '', photoData: r.photo_data })) });
+}));
+
+/* Admin only: add a banner photo. */
+app.post('/api/admin/banners', requireAuth, requireAdmin, wrap(async (req, res) => {
+  const { title = '', photoData = '' } = req.body || {};
+  if (!photoData || !validPhoto(photoData)) return fail(res, 400, 'A valid photo is required', 'একটা সঠিক ছবি দিন');
+  const id = sec.uid('bn_');
+  await db.q('INSERT INTO banners (id, title, photo_data, created_by, created_at) VALUES (?, ?, ?, ?, ?)',
+    [id, String(title || '').trim(), photoData, req.user.id, now()]);
+  ok(res, { id });
+}));
+
+/* Admin only: remove a banner photo. */
+app.delete('/api/admin/banners/:id', requireAuth, requireAdmin, wrap(async (req, res) => {
+  await db.q('DELETE FROM banners WHERE id = ?', [req.params.id]);
+  ok(res, {});
+}));
+
 /* ------------------------------------------------- member showcase (ছবিসহ সদস্য) */
 /* Public: the photo+name cards the admin puts on the landing page. */
 app.get('/api/showcase', wrap(async (req, res) => {

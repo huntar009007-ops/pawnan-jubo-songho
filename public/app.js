@@ -49,13 +49,13 @@ function avatarHtml(photoData, name, xl = false) {
 }
 
 /* ------------------------------------------------------------ photo picker */
-function readPhoto(input, cb) {
+function readPhoto(input, cb, maxSize = 512) {
   const file = input.files && input.files[0];
   if (!file) return cb('');
   const img = new Image();
   const url = URL.createObjectURL(file);
   img.onload = () => {
-    const max = 512;
+    const max = maxSize;
     const scale = Math.min(1, max / Math.max(img.width, img.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(img.width * scale);
@@ -106,6 +106,52 @@ document.getElementById('lightbox').addEventListener('click', (e) => { if (e.tar
 /* ------------------------------------------------------------------- auth */
 const landingEl = document.getElementById('landing');
 const appEl = document.getElementById('app');
+/* ------------------------------------------------------------ ad banners */
+let sliderTimer = null;
+function defaultBannerHtml() {
+  return `<div class="bslider"><div class="bslide on bslide-default">
+    <span class="ad-tag">বিজ্ঞাপন</span>
+    <div class="bd-title">PAWNAN PREMIER LEAGUE</div>
+    <div class="bd-sub">ডে-নাইট ক্রিকেট টুর্নামেন্ট · ১৬ ডিসেম্বর</div>
+    <div class="bd-place">পাওনান · হাটিপাড়া, বংখুরী · মানিকগঞ্জ সদর</div>
+  </div></div>`;
+}
+function bannerSliderHtml(banners) {
+  if (!banners || !banners.length) return defaultBannerHtml();
+  const slides = banners.map((b, i) => `
+    <div class="bslide${i === 0 ? ' on' : ''}"><img src="${b.photoData}" alt="${esc(b.title || 'বিজ্ঞাপন')}">${b.title ? `<div class="bslide-cap">${esc(b.title)}</div>` : ''}</div>`).join('');
+  const multi = banners.length > 1;
+  return `<div class="bslider">${slides}
+    ${multi ? `<button type="button" class="barrow prev" aria-label="আগের ছবি">‹</button><button type="button" class="barrow next" aria-label="পরের ছবি">›</button>
+    <div class="bdots">${banners.map((_, i) => `<button type="button" class="bdot${i === 0 ? ' on' : ''}" data-dot="${i}" aria-label="ছবি ${i + 1}"></button>`).join('')}</div>` : ''}
+  </div>`;
+}
+function initSlider(root) {
+  if (sliderTimer) { clearInterval(sliderTimer); sliderTimer = null; }
+  if (!root) return;
+  const slides = root.querySelectorAll('.bslide');
+  if (slides.length < 2) return;
+  const dots = root.querySelectorAll('.bdot');
+  let idx = 0;
+  const go = (n) => {
+    idx = (n + slides.length) % slides.length;
+    slides.forEach((sl, i) => sl.classList.toggle('on', i === idx));
+    dots.forEach((d, i) => d.classList.toggle('on', i === idx));
+  };
+  const prev = root.querySelector('.barrow.prev'), next = root.querySelector('.barrow.next');
+  if (prev) prev.addEventListener('click', () => go(idx - 1));
+  if (next) next.addEventListener('click', () => go(idx + 1));
+  dots.forEach((d) => d.addEventListener('click', () => go(+d.dataset.dot)));
+  sliderTimer = setInterval(() => go(idx + 1), 4000);
+}
+async function loadBannersInto(el) {
+  if (!el) return;
+  try { const r = await api('/banners'); el.innerHTML = bannerSliderHtml(r.banners); }
+  catch (e) { el.innerHTML = defaultBannerHtml(); }
+  initSlider(el);
+}
+loadBannersInto(document.getElementById('landingBanner'));
+
 async function loadShowcase() {
   try {
     const r = await api('/showcase');
@@ -201,14 +247,10 @@ const NAV = [
 ];
 function buildNav() {
   const items = NAV.filter((n) => !n.admin || (me && me.isAdmin));
-  const nav = document.getElementById('bottomNav');
-  nav.innerHTML = items.map((n) =>
-    `<button type="button" class="nav-btn${currentView === n.id ? ' active' : ''}" data-nav="${n.id}"><span class="ic">${n.icon}</span>${n.label}</button>`).join('');
-  nav.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav)));
   const top = document.getElementById('topNav');
   if (top) {
     top.innerHTML = items.map((n) =>
-      `<button type="button" class="tnav-btn${currentView === n.id ? ' active' : ''}" data-nav="${n.id}"><span class="ic">${n.icon}</span>${n.label}</button>`).join('');
+      `<button type="button" class="tnav-btn${currentView === n.id ? ' active' : ''}" data-nav="${n.id}" aria-label="${n.label}"><span class="ic">${n.icon}</span><span class="lbl">${n.label}</span></button>`).join('');
     top.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav)));
     const act = top.querySelector('.tnav-btn.active');
     if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -234,6 +276,7 @@ async function renderHome() {
   let count = '';
   try { const r = await api('/members'); count = toBn(r.members.length); } catch (_) { /* ignore */ }
   el.innerHTML = `
+    <div id="homeBanner"></div>
     <div class="hero-photo" style="border-radius:16px;box-shadow:var(--shadow)"><img src="hero.jpg" alt="পাওনান যুব সংঘের দল"></div>
     <p class="muted" style="text-align:center;margin:10px 0 16px">স্বাগতম, <strong>${esc(me.name)}</strong>${me.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''} · মোট সদস্য: ${count} জন</p>
     <article class="notice">
@@ -249,8 +292,53 @@ async function renderHome() {
     <div class="about" style="margin-top:14px">
       <h3 class="about-motto">খেলা, সেবা আর মানবিকতা — এই আমাদের অঙ্গীকার</h3>
       <p>মাঠে ক্রিকেট আর ফুটবল, মাঠের বাইরে মানুষের পাশে — খাদ্য সহায়তা আর রক্তদানসহ এলাকার সব ভালো কাজে পাওনান যুব সংঘ।</p>
-    </div>`;
+    </div>
+    ${me.isAdmin ? `<div class="card" style="margin-top:14px">
+      <h3>বিজ্ঞাপনের ছবি — উপরে দেখায়</h3>
+      <p class="muted">এখানে ছবি বসালে অ্যাপ আর ওয়েবসাইটের একদম উপরে বড় করে দেখাবে। কয়েকটা ছবি দিলে একটার পর একটা নিজে নিজে বদলাবে।</p>
+      <form class="inline-form" id="bnForm">
+        <label>ছবির উপরে লেখা (না দিলেও চলবে)<input id="bnTitle" placeholder="যেমন: পাওনান প্রিমিয়ার লিগ — ১৬ ডিসেম্বর"></label>
+        <div class="photo-row"><img id="bnPhotoPreview" class="banner-preview hidden" alt=""><label class="btn-secondary file-btn">ছবি বেছে নিন<input id="bnPhoto" type="file" accept="image/*" hidden></label></div>
+        <p class="form-error" id="bnError"></p>
+        <button class="btn-primary" type="submit">বিজ্ঞাপন যোগ করুন</button>
+      </form>
+      <div id="bnAdminList"></div>
+    </div>` : ''}`;
+  loadBannersInto(document.getElementById('homeBanner'));
+  if (me.isAdmin) {
+    bnPhotoData = '';
+    const drawBnList = async () => {
+      try {
+        const r = await api('/banners');
+        const box = document.getElementById('bnAdminList');
+        if (!box) return;
+        box.innerHTML = (r.banners || []).map((b) => `
+          <div class="sc-admin-row"><img class="bn-thumb" src="${b.photoData}" alt=""><span class="m-info"><span class="m-name">${esc(b.title) || 'বিজ্ঞাপনের ছবি'}</span></span><button type="button" class="btn-danger" data-bn-del="${b.id}">সরান</button></div>`).join('');
+        box.querySelectorAll('[data-bn-del]').forEach((btn) => btn.addEventListener('click', async () => {
+          if (!confirm('এই বিজ্ঞাপনের ছবিটা সরিয়ে দেবেন?')) return;
+          try { await api('/admin/banners/' + btn.dataset.bnDel, { method: 'DELETE' }); toast('সরানো হয়েছে'); renderHome(); } catch (ex) { toast(ex.message); }
+        }));
+      } catch (e) { /* ignore */ }
+    };
+    drawBnList();
+    document.getElementById('bnPhoto').addEventListener('change', (e) => readPhoto(e.target, (d) => {
+      bnPhotoData = d || '';
+      const pv = document.getElementById('bnPhotoPreview');
+      if (d) { pv.src = d; pv.classList.remove('hidden'); } else pv.classList.add('hidden');
+    }, 1024));
+    document.getElementById('bnForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('bnError'); err.textContent = '';
+      if (!bnPhotoData) { err.textContent = 'আগে একটা ছবি বেছে নিন'; return; }
+      try {
+        await api('/admin/banners', { method: 'POST', body: { title: document.getElementById('bnTitle').value.trim(), photoData: bnPhotoData } });
+        toast('বিজ্ঞাপন যোগ হয়েছে — উপরে দেখা যাচ্ছে');
+        renderHome();
+      } catch (ex) { err.textContent = ex.message; }
+    });
+  }
 }
+let bnPhotoData = '';
 
 /* ---------------------------------------------------------------- members */
 let allMembers = [];
