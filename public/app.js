@@ -225,7 +225,7 @@ registerForm.addEventListener('submit', async (e) => {
         name: document.getElementById('regName').value.trim(),
         mobile: document.getElementById('regMobile').value.trim(),
         address: document.getElementById('regAddress').value.trim(),
-        roleInClub: document.getElementById('regRole').value.trim() || 'সদস্য',
+        roleInClub: 'সদস্য',
         password: document.getElementById('regPassword').value,
         photoData: regPhotoData,
       },
