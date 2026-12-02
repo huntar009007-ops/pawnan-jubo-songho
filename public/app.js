@@ -174,6 +174,24 @@ async function loadShowcase() {
   } catch (e) { /* showcase is optional on the landing */ }
 }
 loadShowcase();
+
+async function loadPublicFund() {
+  const listEl = document.getElementById('pubFundList');
+  if (!listEl) return;
+  try {
+    const r = await api('/public/fund');
+    document.getElementById('pubFundTotals').innerHTML = `
+      <div class="fs-box in"><span class="fs-lbl">মোট আয়</span><span class="fs-amt">৳ ${toBn((r.totalIn || 0).toLocaleString('en-IN'))}</span></div>
+      <div class="fs-box out"><span class="fs-lbl">মোট ব্যয়</span><span class="fs-amt">৳ ${toBn((r.totalOut || 0).toLocaleString('en-IN'))}</span></div>
+      <div class="fs-box bal"><span class="fs-lbl">ব্যালেন্স</span><span class="fs-amt">৳ ${toBn((r.balance || 0).toLocaleString('en-IN'))}</span></div>`;
+    listEl.innerHTML = (r.entries || []).map((f) => `
+      <div class="pub-fund-row ${f.kind === 'out' ? 'is-out' : 'is-in'}">
+        <div><strong>${esc(f.memberName)}</strong><br><span class="muted">${fmtDate(f.entryDate)}${f.note ? ' · ' + esc(f.note) : ''}</span></div>
+        <span class="amt">${f.kind === 'out' ? '−' : '+'} ৳ ${toBn(f.amountTaka.toLocaleString('en-IN'))}</span>
+      </div>`).join('') || '<p class="muted">এখনো কোনো এন্ট্রি নেই — চাঁদা ওঠা শুরু হলেই এখানে সবাই দেখতে পাবে।</p>';
+  } catch (e) { listEl.innerHTML = '<p class="muted">হিসাব লোড করা যায়নি।</p>'; }
+}
+loadPublicFund();
 document.getElementById('landingGallery').innerHTML = galleryHtml();
 bindGallery(landingEl);
 
@@ -697,10 +715,18 @@ async function copyText(t) {
 async function renderFund() {
   const el = document.getElementById('view-fund');
   el.innerHTML = `<h2 class="view-title">ফান্ডের হিসাব</h2>
+    <div class="pay-card">
+      <h3>ফান্ডে টাকা পাঠান</h3>
+      <div class="pay-chips"><span class="chip bkash">বিকাশ</span><span class="chip nagad">নগদ</span></div>
+      <p class="pay-num">01608-728827</p>
+      <button type="button" class="btn-secondary" id="copyPayNum">📋 নম্বর কপি করুন</button>
+      <p class="pay-note">টাকা পাঠিয়ে অ্যাডমিনকে জানিয়ে দিন — আপনার নামে এন্ট্রি যোগ হয়ে যাবে।</p>
+    </div>
     <div id="fundTotal"></div>
     ${me.isAdmin ? `<div class="card"><h3>নতুন এন্ট্রি যোগ করুন</h3>
       <form class="inline-form" id="fundForm">
-        <label>সদস্যের নাম<input id="fdName" required></label>
+        <label>ধরন<select id="fdKind"><option value="in">আয় — সদস্যের চাঁদা / টাকা দেওয়া</option><option value="out">ব্যয় — খরচ</option></select></label>
+        <label><span id="fdNameLbl">সদস্যের নাম</span><input id="fdName" required></label>
         <label>পরিমাণ (টাকা)<input id="fdAmount" type="number" min="1" required></label>
         <label>তারিখ<input id="fdDate" type="date" required></label>
         <label>নোট (ঐচ্ছিক)<input id="fdNote" placeholder="যেমন: মাসিক চাঁদা"></label>
@@ -708,12 +734,17 @@ async function renderFund() {
         <button class="btn-primary" type="submit">যোগ করুন</button>
       </form></div>` : ''}
     <div id="fundList"><p class="muted">লোড হচ্ছে…</p></div>`;
+  document.getElementById('copyPayNum').addEventListener('click', () => copyText('01608728827'));
+  const fdKind = document.getElementById('fdKind');
+  if (fdKind) fdKind.addEventListener('change', () => {
+    document.getElementById('fdNameLbl').textContent = fdKind.value === 'out' ? 'ব্যয়ের খাত (যেমন: মাঠের খরচ)' : 'সদস্যের নাম';
+  });
   if (me.isAdmin) {
     document.getElementById('fdDate').value = new Date().toISOString().slice(0, 10);
     document.getElementById('fundForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await api('/fund', { method: 'POST', body: { memberName: document.getElementById('fdName').value.trim(), amountTaka: Number(document.getElementById('fdAmount').value), entryDate: new Date(document.getElementById('fdDate').value).getTime(), note: document.getElementById('fdNote').value.trim() } });
+        await api('/fund', { method: 'POST', body: { memberName: document.getElementById('fdName').value.trim(), amountTaka: Number(document.getElementById('fdAmount').value), entryDate: new Date(document.getElementById('fdDate').value).getTime(), note: document.getElementById('fdNote').value.trim(), kind: document.getElementById('fdKind').value } });
         toast('ফান্ড এন্ট্রি যোগ হয়েছে');
         renderFund();
       } catch (ex) { document.getElementById('fdError').textContent = ex.message; }
@@ -721,12 +752,16 @@ async function renderFund() {
   }
   try {
     const r = await api('/fund');
-    document.getElementById('fundTotal').innerHTML = `<div class="fund-total">মোট সংগ্রহ<br><span class="amt">৳ ${toBn(r.totalTaka.toLocaleString('en-IN'))}</span></div>`;
+    document.getElementById('fundTotal').innerHTML = `<div class="fund-summary">
+      <div class="fs-box in"><span class="fs-lbl">মোট আয়</span><span class="fs-amt">৳ ${toBn((r.totalIn || 0).toLocaleString('en-IN'))}</span></div>
+      <div class="fs-box out"><span class="fs-lbl">মোট ব্যয়</span><span class="fs-amt">৳ ${toBn((r.totalOut || 0).toLocaleString('en-IN'))}</span></div>
+      <div class="fs-box bal"><span class="fs-lbl">বর্তমান ব্যালেন্স</span><span class="fs-amt">৳ ${toBn((r.balance || 0).toLocaleString('en-IN'))}</span></div>
+    </div>`;
     const list = document.getElementById('fundList');
     list.innerHTML = r.entries.map((f) => `
-      <div class="card fund-row">
+      <div class="card fund-row ${f.kind === 'out' ? 'is-out' : 'is-in'}">
         <div><strong>${esc(f.memberName)}</strong><br><span class="muted">${fmtDate(f.entryDate)}${f.note ? ' · ' + esc(f.note) : ''}</span></div>
-        <div><span class="amt">৳ ${toBn(f.amountTaka.toLocaleString('en-IN'))}</span>
+        <div><span class="amt">${f.kind === 'out' ? '−' : '+'} ৳ ${toBn(f.amountTaka.toLocaleString('en-IN'))}</span>
         ${me.isAdmin ? `<br><button type="button" class="chat-del" data-del-fund="${f.id}">মুছুন</button>` : ''}</div>
       </div>`).join('') || '<p class="muted">এখনো কোনো এন্ট্রি নেই।</p>';
     list.querySelectorAll('[data-del-fund]').forEach((b) => b.addEventListener('click', async () => {

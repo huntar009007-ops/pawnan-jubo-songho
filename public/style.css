@@ -330,3 +330,30 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .tnav-btn.active{width:auto;padding:0 16px 0 12px;gap:7px;border-radius:999px;color:#fff;border:2px solid #facc15;transform:scale(1.06);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.28),0 8px 20px rgba(0,0,0,.45),0 0 0 3px rgba(250,204,21,.25)}
 .tnav-btn.active .lbl{display:inline;font-weight:800;font-size:.92rem;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .tnav-btn:active{transform:translateY(1px) scale(.95)}
+
+/* ---------- fund payment card ---------- */
+.pay-card{background:linear-gradient(145deg,#ffffff,#f2f8f2);border:1.5px solid rgba(212,160,23,.55);border-radius:16px;padding:16px;text-align:center;margin:0 0 14px;box-shadow:0 8px 20px rgba(4,47,26,.12)}
+.pay-card h3{margin:0 0 8px;color:var(--green-900)}
+.pay-chips{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+.chip{font-weight:800;font-size:.85rem;color:#fff;padding:4px 14px;border-radius:999px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 3px 8px rgba(0,0,0,.2)}
+.chip.bkash{background:linear-gradient(145deg,#f06292,#d81b60)}
+.chip.nagad{background:linear-gradient(145deg,#ffb74d,#ef6c00)}
+.pay-num{font-size:1.7rem;font-weight:800;letter-spacing:1.5px;color:var(--green-900);margin:4px 0 10px}
+.pay-note{margin:10px 0 0;font-size:.86rem;color:var(--muted)}
+
+/* ---------- income-expense (আয়-ব্যয়) ---------- */
+.fund-summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 14px}
+.fs-box{border-radius:14px;padding:10px 8px;text-align:center;color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 5px 12px rgba(4,47,26,.18)}
+.fs-box .fs-lbl{display:block;font-size:.78rem;opacity:.92}
+.fs-box .fs-amt{display:block;font-size:1.12rem;font-weight:800;margin-top:2px}
+.fs-box.in{background:linear-gradient(145deg,#22c55e,#15803d)}
+.fs-box.out{background:linear-gradient(145deg,#fb7185,#be123c)}
+.fs-box.bal{background:linear-gradient(145deg,#0b5130,#052e1b);border:1.5px solid rgba(212,160,23,.6)}
+.fund-row.is-in .amt{color:#15803d}
+.fund-row.is-out .amt{color:#be123c}
+.pub-fund-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card,#fff);border:1px solid rgba(4,47,26,.1);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.pub-fund-row .amt{font-weight:800;white-space:nowrap}
+.pub-fund-row.is-in .amt{color:#15803d}
+.pub-fund-row.is-out .amt{color:#be123c}
+.pay-strip{display:flex;flex-wrap:wrap;gap:7px;align-items:center;background:linear-gradient(145deg,#ffffff,#f2f8f2);border:1.5px solid rgba(212,160,23,.55);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:.95rem}
+.pay-strip strong{font-size:1.05rem;letter-spacing:1px;color:var(--green-900)}

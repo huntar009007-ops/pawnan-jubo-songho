@@ -332,20 +332,32 @@ function fundView(f) {
   return {
     id: f.id, memberName: f.member_name, amountTaka: Number(f.amount_taka),
     entryDate: Number(f.entry_date), note: f.note || '', createdAt: Number(f.created_at),
+    kind: f.kind === 'out' ? 'out' : 'in',
   };
+}
+async function fundTotals() {
+  const ti = await db.one("SELECT COALESCE(SUM(amount_taka), 0) AS s FROM fund_entries WHERE kind = 'in'");
+  const to = await db.one("SELECT COALESCE(SUM(amount_taka), 0) AS s FROM fund_entries WHERE kind = 'out'");
+  const totalIn = Number(ti.s), totalOut = Number(to.s);
+  return { totalIn, totalOut, balance: totalIn - totalOut };
 }
 app.get('/api/fund', requireAuth, wrap(async (req, res) => {
   const rows = await db.q('SELECT * FROM fund_entries ORDER BY entry_date DESC, created_at DESC LIMIT 500');
-  const t = await db.one('SELECT COALESCE(SUM(amount_taka), 0) AS s FROM fund_entries');
-  ok(res, { entries: rows.map(fundView), totalTaka: Number(t.s) });
+  const t = await fundTotals();
+  ok(res, { entries: rows.map(fundView), totalTaka: t.totalIn, totalIn: t.totalIn, totalOut: t.totalOut, balance: t.balance });
+}));
+app.get('/api/public/fund', wrap(async (req, res) => {
+  const rows = await db.q('SELECT * FROM fund_entries ORDER BY entry_date DESC, created_at DESC LIMIT 500');
+  const t = await fundTotals();
+  ok(res, { entries: rows.map(fundView), totalIn: t.totalIn, totalOut: t.totalOut, balance: t.balance });
 }));
 app.post('/api/fund', requireAuth, requireAdmin, wrap(async (req, res) => {
-  const { memberName, amountTaka, entryDate, note = '' } = req.body || {};
+  const { memberName, amountTaka, entryDate, note = '', kind = 'in' } = req.body || {};
   const amount = Math.round(Number(amountTaka));
   if (!memberName || !amount || amount <= 0) return fail(res, 400, 'Member name and a valid amount are required', 'সদস্যের নাম ও সঠিক পরিমাণ লাগবে');
   const id = sec.uid('fnd_');
-  await db.q('INSERT INTO fund_entries (id, member_name, amount_taka, entry_date, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [id, String(memberName).trim(), amount, Number(entryDate) || now(), String(note || ''), req.user.id, now()]);
+  await db.q('INSERT INTO fund_entries (id, member_name, amount_taka, entry_date, note, created_by, created_at, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, String(memberName).trim(), amount, Number(entryDate) || now(), String(note || ''), req.user.id, now(), kind === 'out' ? 'out' : 'in']);
   ok(res, { entry: fundView(await db.one('SELECT * FROM fund_entries WHERE id = ?', [id])) });
 }));
 app.put('/api/fund/:id', requireAuth, requireAdmin, wrap(async (req, res) => {
@@ -354,8 +366,8 @@ app.put('/api/fund/:id', requireAuth, requireAdmin, wrap(async (req, res) => {
   const b = req.body || {};
   const amount = b.amountTaka !== undefined ? Math.round(Number(b.amountTaka)) : Number(f.amount_taka);
   if (!amount || amount <= 0) return fail(res, 400, 'Enter a valid amount', 'সঠিক পরিমাণ দিন');
-  await db.q('UPDATE fund_entries SET member_name = ?, amount_taka = ?, entry_date = ?, note = ? WHERE id = ?',
-    [String(b.memberName || f.member_name), amount, Number(b.entryDate) || Number(f.entry_date), b.note !== undefined ? String(b.note) : f.note, f.id]);
+  await db.q('UPDATE fund_entries SET member_name = ?, amount_taka = ?, entry_date = ?, note = ?, kind = ? WHERE id = ?',
+    [String(b.memberName || f.member_name), amount, Number(b.entryDate) || Number(f.entry_date), b.note !== undefined ? String(b.note) : f.note, b.kind === 'out' ? 'out' : (b.kind === 'in' ? 'in' : (f.kind === 'out' ? 'out' : 'in')), f.id]);
   ok(res, {});
 }));
 app.delete('/api/fund/:id', requireAuth, requireAdmin, wrap(async (req, res) => {

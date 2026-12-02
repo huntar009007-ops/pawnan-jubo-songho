@@ -62,6 +62,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS fund_entries (
     id TEXT PRIMARY KEY,
     member_name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'in',
     amount_taka INTEGER NOT NULL,
     entry_date INTEGER NOT NULL,
     note TEXT DEFAULT '',
@@ -116,6 +117,7 @@ async function init() {
     await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT \'\'');
     await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS verified BIGINT NOT NULL DEFAULT 0');
     await pool.query('ALTER TABLE showcase_members ADD COLUMN IF NOT EXISTS vip BIGINT NOT NULL DEFAULT 0');
+    await pool.query("ALTER TABLE fund_entries ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'in'");
   } else {
     const { DatabaseSync } = require('node:sqlite');
     const dir = path.join(__dirname, '..', 'data');
@@ -127,6 +129,7 @@ async function init() {
     try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN bio TEXT DEFAULT \'\'').run(); } catch (e) { /* column already exists */ }
     try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN verified INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
     try { sqliteDb.prepare('ALTER TABLE showcase_members ADD COLUMN vip INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
+    try { sqliteDb.prepare("ALTER TABLE fund_entries ADD COLUMN kind TEXT NOT NULL DEFAULT 'in'").run(); } catch (e) { /* column already exists */ }
   }
   return mode;
 }
