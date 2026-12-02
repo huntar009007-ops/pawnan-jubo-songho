@@ -287,3 +287,6 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 
 .role-edit select{width:100%;margin-top:5px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 .inline-form select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+
+.tnav-btn .ic{display:inline-flex;align-items:center;justify-content:center}
+.tnav-btn .ic svg{width:21px;height:21px;display:block}

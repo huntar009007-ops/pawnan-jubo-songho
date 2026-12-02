@@ -247,16 +247,17 @@ document.getElementById('logoutBtn').addEventListener('click', async () => {
 });
 
 /* --------------------------------------------------------------- app shell */
+const IC = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const NAV = [
-  { id: 'home', label: 'হোম', icon: '🏠' },
-  { id: 'members', label: 'সদস্য', icon: '👥' },
-  { id: 'notices', label: 'নোটিশ', icon: '📢' },
-  { id: 'chat', label: 'চ্যাট', icon: '💬' },
-  { id: 'gallery', label: 'গ্যালারি', icon: '🖼️' },
-  { id: 'invite', label: 'আমন্ত্রণ', icon: '✉️' },
-  { id: 'fund', label: 'ফান্ড', icon: '💰' },
-  { id: 'activity', label: 'আসা-যাওয়া', icon: '🕐', admin: true },
-  { id: 'profile', label: 'প্রোফাইল', icon: '👤' },
+  { id: 'home', label: 'হোম', icon: IC('<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>') },
+  { id: 'members', label: 'সদস্য', icon: IC('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M15.6 15.2c2.3.1 4.1 1.5 4.7 4.3"/>') },
+  { id: 'notices', label: 'নোটিশ', icon: IC('<path d="M4 10.5v3h3l7 4V6.5l-7 4H4z"/><path d="M17.8 9.2a4 4 0 0 1 0 5.6"/><path d="M8 14.3V17a2.2 2.2 0 0 0 4.4 0v-1.4"/>') },
+  { id: 'chat', label: 'চ্যাট', icon: IC('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H12l-4.6 3.6v-3.6h-.9A2.5 2.5 0 0 1 4 13.5v-7z"/><circle cx="8.4" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.6" cy="10" r="1.15" fill="currentColor" stroke="none"/>') },
+  { id: 'gallery', label: 'গ্যালারি', icon: IC('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5l4.3-3.8 3.4 2.9 2.9-2.4 4.4 3.3"/>') },
+  { id: 'invite', label: 'আমন্ত্রণ', icon: IC('<path d="M20.5 3.5L10.2 13.8"/><path d="M20.5 3.5L14.2 20.5l-4-6.7-6.7-4 17-6.3z"/>') },
+  { id: 'fund', label: 'ফান্ড', icon: IC('<rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><path d="M3.5 10.2h17"/><circle cx="16.8" cy="14.4" r="1.15" fill="currentColor" stroke="none"/>') },
+  { id: 'activity', label: 'আসা-যাওয়া', icon: IC('<path d="M4.6 8.6A8.5 8.5 0 1 1 3.6 13"/><path d="M3.5 4.5v4.2h4.2"/><path d="M12 8v4.5l3 1.8"/>'), admin: true },
+  { id: 'profile', label: 'প্রোফাইল', icon: IC('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>') },
 ];
 function buildNav() {
   const items = NAV.filter((n) => !n.admin || (me && me.isAdmin));
