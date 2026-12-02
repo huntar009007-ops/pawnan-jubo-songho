@@ -186,6 +186,9 @@ function showTab(reg) {
   tabRegister.classList.toggle('active', reg);
   loginForm.classList.toggle('hidden', reg);
   registerForm.classList.toggle('hidden', !reg);
+  const t = document.getElementById('authTitle'), st = document.getElementById('authSubtitle');
+  if (t) t.textContent = reg ? 'Join Our Club!' : 'Welcome Back!';
+  if (st) st.textContent = reg ? 'পাওনান যুব সংঘের সদস্য হতে রেজিস্ট্রেশন করুন' : 'আপনার অ্যাকাউন্টে লগইন করুন';
 }
 tabLogin.addEventListener('click', () => showTab(false));
 tabRegister.addEventListener('click', () => showTab(true));

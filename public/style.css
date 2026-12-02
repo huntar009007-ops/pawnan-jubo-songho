@@ -238,3 +238,30 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .profile-bio{color:var(--muted);margin:2px 0 0;font-size:.98rem}
 .profile-counts{display:flex;gap:18px;justify-content:center;margin-top:12px;font-weight:600}
 .profile-head .vbadge{width:21px;height:21px;vertical-align:-3px}
+
+/* ---------- split login panel (member design) ---------- */
+.auth-split{display:grid;grid-template-columns:1fr 1.15fr;background:var(--surface);border-radius:25px;overflow:hidden;box-shadow:0 15px 50px rgba(0,28,21,.35);border:1px solid var(--line)}
+.auth-brand{background:linear-gradient(160deg,#004d2b,#001c13);color:#fff;text-align:center;padding:34px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.auth-brand-logo{width:118px;height:118px;border-radius:50%;object-fit:cover;border:3px solid var(--yellow);background:#fff}
+.auth-brand-name{font-weight:900;font-size:1.7rem;letter-spacing:.5px;margin-top:16px;line-height:1.1}
+.auth-brand-name2{font-weight:900;font-size:1.35rem;color:var(--yellow);line-height:1.15}
+.auth-brand-motto{font-size:.68rem;letter-spacing:2.5px;color:#cfe6d2;margin-top:9px}
+.auth-brand-script{font-style:italic;font-weight:700;font-size:1.25rem;line-height:1.35;margin-top:18px}
+.auth-brand-script span{color:var(--yellow)}
+.auth-brand-bn{font-size:.85rem;line-height:1.75;color:#eaf5ec;margin-top:16px}
+.auth-main{padding:30px 26px;display:flex;flex-direction:column;justify-content:center}
+.auth-title{text-align:center;color:#064e2b;font-size:1.45rem;font-weight:800}
+.auth-subtitle{text-align:center;color:var(--muted);font-size:.88rem;margin:4px 0 18px}
+.auth-main .auth-tabs{display:flex;background:#edf2ee;border-radius:12px;padding:5px;margin-bottom:20px;gap:0}
+.auth-main .auth-tab{flex:1;border:none;background:transparent;color:#333;font-weight:700;font-size:.98rem;padding:11px;border-radius:9px;cursor:pointer}
+.auth-main .auth-tab.active{background:#006b37;color:#fff;box-shadow:0 4px 12px rgba(0,107,55,.35)}
+@media (max-width:700px){
+  .auth-split{grid-template-columns:1fr}
+  .auth-brand{padding:24px 14px}
+  .auth-brand-logo{width:84px;height:84px}
+  .auth-brand-name{font-size:1.35rem}
+  .auth-brand-name2{font-size:1.1rem}
+  .auth-brand-script{font-size:1.05rem;margin-top:12px}
+  .auth-brand-bn{margin-top:10px}
+  .auth-main{padding:24px 18px}
+}

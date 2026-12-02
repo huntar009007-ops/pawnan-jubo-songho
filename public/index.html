@@ -75,34 +75,46 @@
 
     <section id="authSection">
       <div class="section-head"><span class="bar"></span><h2>সদস্য এলাকা</h2></div>
-      <div class="auth-card">
-        <div class="auth-tabs">
-          <button type="button" id="tabLogin" class="auth-tab active">লগইন</button>
-          <button type="button" id="tabRegister" class="auth-tab">রেজিস্ট্রেশন</button>
+      <div class="auth-split">
+        <div class="auth-brand">
+          <img class="auth-brand-logo" src="logo.jpg" alt="পাওনান যুব সংঘের লোগো">
+          <div class="auth-brand-name">PAWNAN</div>
+          <div class="auth-brand-name2">JUBO SONGHO</div>
+          <div class="auth-brand-motto">UNITY • YOUTH • PROGRESS</div>
+          <div class="auth-brand-script">Together<br>We Build a Better<br><span>Community</span></div>
+          <p class="auth-brand-bn">একতা আমাদের শক্তি।<br>তারুণ্য আমাদের পরিচয়।<br>সমাজের উন্নয়ন আমাদের লক্ষ্য।</p>
         </div>
-
-        <form id="loginForm" class="auth-form">
-          <label>মোবাইল নম্বর<input id="loginMobile" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" required></label>
-          <label>পাসওয়ার্ড<input id="loginPassword" type="password" placeholder="আপনার পাসওয়ার্ড" required></label>
-          <p class="form-error" id="loginError"></p>
-          <button type="submit" class="btn-primary">লগইন করুন</button>
-          <p class="form-note">অ্যাকাউন্ট নেই? উপরে "রেজিস্ট্রেশন" চাপ দিয়ে নতুন অ্যাকাউন্ট খুলুন।</p>
-        </form>
-
-        <form id="registerForm" class="auth-form hidden">
-          <label>আপনার নাম<input id="regName" type="text" placeholder="পুরো নাম" required></label>
-          <label>মোবাইল নম্বর<input id="regMobile" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" required></label>
-          <label>ঠিকানা<input id="regAddress" type="text" placeholder="গ্রাম / এলাকা"></label>
-          <label>ক্লাবে আপনার ভূমিকা<input id="regRole" type="text" placeholder="যেমন: সদস্য, খেলোয়াড়, অধিনায়ক"></label>
-          <label>পাসওয়ার্ড<input id="regPassword" type="password" placeholder="অন্তত ৬ অক্ষর" required></label>
-          <div class="photo-row">
-            <img id="regPhotoPreview" class="avatar-preview hidden" alt="">
-            <label class="btn-secondary file-btn">প্রোফাইল ছবি বেছে নিন (ঐচ্ছিক)<input id="regPhoto" type="file" accept="image/*" hidden></label>
+        <div class="auth-main">
+          <h3 class="auth-title" id="authTitle">Welcome Back!</h3>
+          <p class="auth-subtitle" id="authSubtitle">আপনার অ্যাকাউন্টে লগইন করুন</p>
+          <div class="auth-tabs">
+            <button type="button" id="tabLogin" class="auth-tab active">Login</button>
+            <button type="button" id="tabRegister" class="auth-tab">Register</button>
           </div>
-          <p class="form-error" id="registerError"></p>
-          <button type="submit" class="btn-primary">রেজিস্ট্রেশন করুন</button>
-          <p class="form-note">রেজিস্ট্রেশন করলেই সদস্য তালিকা, নোটিশ বোর্ড আর গ্রুপ চ্যাট দেখতে পারবেন।</p>
-        </form>
+
+          <form id="loginForm" class="auth-form">
+            <label>মোবাইল নম্বর<input id="loginMobile" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" required></label>
+            <label>পাসওয়ার্ড<input id="loginPassword" type="password" placeholder="আপনার পাসওয়ার্ড" required></label>
+            <p class="form-error" id="loginError"></p>
+            <button type="submit" class="btn-primary">Login Now</button>
+            <p class="form-note">অ্যাকাউন্ট নেই? উপরে "Register" চাপ দিয়ে নতুন অ্যাকাউন্ট খুলুন।</p>
+          </form>
+
+          <form id="registerForm" class="auth-form hidden">
+            <label>আপনার নাম<input id="regName" type="text" placeholder="পুরো নাম" required></label>
+            <label>মোবাইল নম্বর<input id="regMobile" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" required></label>
+            <label>ঠিকানা<input id="regAddress" type="text" placeholder="গ্রাম / এলাকা"></label>
+            <label>ক্লাবে আপনার ভূমিকা<input id="regRole" type="text" placeholder="যেমন: সদস্য, খেলোয়াড়, অধিনায়ক"></label>
+            <label>পাসওয়ার্ড<input id="regPassword" type="password" placeholder="অন্তত ৬ অক্ষর" required></label>
+            <div class="photo-row">
+              <img id="regPhotoPreview" class="avatar-preview hidden" alt="">
+              <label class="btn-secondary file-btn">প্রোফাইল ছবি বেছে নিন (ঐচ্ছিক)<input id="regPhoto" type="file" accept="image/*" hidden></label>
+            </div>
+            <p class="form-error" id="registerError"></p>
+            <button type="submit" class="btn-primary">Create Account</button>
+            <p class="form-note">রেজিস্ট্রেশন করলেই সদস্য তালিকা, নোটিশ বোর্ড আর গ্রুপ চ্যাট দেখতে পারবেন।</p>
+          </form>
+        </div>
       </div>
     </section>
   </main>
