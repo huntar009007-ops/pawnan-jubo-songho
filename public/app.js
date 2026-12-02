@@ -364,7 +364,7 @@ async function renderMembers() {
       <p class="muted">এখানে যোগ করা সদস্যদের ছবি আর নাম ওয়েবসাইটের সামনের পেজে "আমাদের সদস্যরা" অংশে সবাই দেখতে পাবে। এক এক করে যোগ করুন।</p>
       <form class="inline-form" id="scForm">
         <label>নাম<input id="scName" required placeholder="সদস্যের নাম"></label>
-        <label>পদবি<input id="scRole" placeholder="সদস্য"></label>
+        <label>পদবি<select id="scRole">${roleOptions('সদস্য')}</select></label>
         <label class="check-row"><input type="checkbox" id="scVip"> ⭐ VIP হিসেবে যোগ করুন (সভাপতি / ক্যাশিয়ারের জন্য)</label>
         <div class="photo-row"><img id="scPhotoPreview" class="avatar-preview hidden" alt=""><label class="btn-secondary file-btn">ছবি বেছে নিন<input id="scPhoto" type="file" accept="image/*" hidden></label></div>
         <p class="form-error" id="scError"></p>
@@ -475,7 +475,7 @@ async function openMember(id) {
           <span class="k">মোবাইল</span><span class="v"><a href="tel:${esc(m.mobile)}">${esc(toBn(m.mobile))}</a></span>
           <span class="k">যোগদান</span><span class="v">${fmtDate(m.joinedAt)}</span>
         </div>
-        ${me.isAdmin ? `<div class="role-edit"><label>পদবি (শুধু অ্যাডমিন বদলাতে পারে)<input id="roleInput" value="${esc(m.roleInClub)}" placeholder="যেমন: সভাপতি, ক্যাশিয়ার, সদস্য"></label><button type="button" class="btn-secondary" id="saveRole">পদবি সেভ করুন</button></div>` : ''}
+        ${me.isAdmin ? `<div class="role-edit"><label>পদবি (শুধু অ্যাডমিন বদলাতে পারে)<select id="roleInput">${roleOptions(m.roleInClub)}</select></label><button type="button" class="btn-secondary" id="saveRole">পদবি সেভ করুন</button></div>` : ''}
         ${me.isAdmin && !m.isAdmin ? `<div class="row-actions">${m.blocked ? '<button type="button" class="btn-secondary" id="unblockMember">ব্লক খুলুন</button>' : '<button type="button" class="btn-danger" id="blockMember">ব্লক করুন</button>'}<button type="button" class="btn-danger" id="removeMember">সদস্য সরিয়ে দিন</button></div>` : ''}
       </div>`;
     document.getElementById('backToMembers').addEventListener('click', () => showView('members'));
@@ -619,6 +619,13 @@ function renderGalleryView() {
   const el = document.getElementById('view-gallery');
   el.innerHTML = `<h2 class="view-title">ছবির গ্যালারি</h2>` + galleryHtml();
   bindGallery(el);
+}
+
+/* Club committee positions — the admin only selects, never types. */
+const CLUB_ROLES = ['সভাপতি', 'সহ-সভাপতি', 'সাধারণ সম্পাদক', 'যুগ্ম সাধারণ সম্পাদক', 'সাংগঠনিক সম্পাদক', 'ক্যাশিয়ার (কোষাধ্যক্ষ)', 'অর্থ সম্পাদক', 'প্রচার সম্পাদক', 'দপ্তর সম্পাদক', 'ক্রীড়া সম্পাদক', 'সাংস্কৃতিক সম্পাদক', 'সমাজকল্যাণ সম্পাদক', 'অধিনায়ক', 'সহ-অধিনায়ক', 'টিম ম্যানেজার', 'কোচ', 'কার্যকরী সদস্য', 'সদস্য'];
+function roleOptions(current) {
+  const list = CLUB_ROLES.includes(current) ? CLUB_ROLES : [current, ...CLUB_ROLES];
+  return list.map((r) => `<option value="${esc(r)}"${r === current ? ' selected' : ''}>${esc(r)}</option>`).join('');
 }
 
 /* ----------------------------------------------------------------- invite */
