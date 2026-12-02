@@ -264,7 +264,7 @@ function buildNav() {
   const top = document.getElementById('topNav');
   if (top) {
     top.innerHTML = items.map((n) =>
-      `<button type="button" class="tnav-btn${currentView === n.id ? ' active' : ''}" data-nav="${n.id}" aria-label="${n.label}"><span class="ic">${n.icon}</span><span class="lbl">${n.label}</span></button>`).join('');
+      `<button type="button" class="tnav-btn nv-${n.id}${currentView === n.id ? ' active' : ''}" data-nav="${n.id}" aria-label="${n.label}"><span class="ic">${n.icon}</span><span class="lbl">${n.label}</span></button>`).join('');
     top.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav)));
     const act = top.querySelector('.tnav-btn.active');
     if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });

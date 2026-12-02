@@ -313,3 +313,20 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .ppl-count .pc-big{font-weight:800;font-size:1.05rem;color:#f5d329}
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #appMain .view:not(.hidden){animation:viewIn .28s ease}
+
+/* ---------- 3D app-icon nav (unique per button) ---------- */
+.tnav-btn{position:relative;width:44px;height:44px;border-radius:14px;color:#fff;border:1px solid rgba(255,255,255,.35);overflow:hidden;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.28),0 6px 14px rgba(0,0,0,.35)}
+.tnav-btn::after{content:"";position:absolute;left:0;right:0;top:0;height:52%;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0));pointer-events:none}
+.tnav-btn .ic svg{width:22px;height:22px;filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.4))}
+.tnav-btn.nv-home{background:linear-gradient(145deg,#4ade80,#15803d)}
+.tnav-btn.nv-members{background:linear-gradient(145deg,#38bdf8,#0369a1)}
+.tnav-btn.nv-notices{background:linear-gradient(145deg,#fbbf24,#ea580c)}
+.tnav-btn.nv-chat{background:linear-gradient(145deg,#a78bfa,#6d28d9)}
+.tnav-btn.nv-gallery{background:linear-gradient(145deg,#fb7185,#be123c)}
+.tnav-btn.nv-invite{background:linear-gradient(145deg,#2dd4bf,#0f766e)}
+.tnav-btn.nv-fund{background:linear-gradient(145deg,#fde047,#b45309)}
+.tnav-btn.nv-activity{background:linear-gradient(145deg,#94a3b8,#334155)}
+.tnav-btn.nv-profile{background:linear-gradient(145deg,#818cf8,#3730a3)}
+.tnav-btn.active{width:auto;padding:0 16px 0 12px;gap:7px;border-radius:999px;color:#fff;border:2px solid #facc15;transform:scale(1.06);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.28),0 8px 20px rgba(0,0,0,.45),0 0 0 3px rgba(250,204,21,.25)}
+.tnav-btn.active .lbl{display:inline;font-weight:800;font-size:.92rem;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.tnav-btn:active{transform:translateY(1px) scale(.95)}
