@@ -399,12 +399,14 @@ function drawMembers(q) {
   const list = document.getElementById('memberList');
   const s = String(q || '').toLowerCase();
   const rows = allMembers.filter((m) => !s || (m.name + ' ' + m.address + ' ' + m.roleInClub).toLowerCase().includes(s));
-  list.innerHTML = `<p class="muted">মোট ${toBn(rows.length)} জন সদস্য</p>` + (rows.map((m) => `
-    <button type="button" class="member-row" data-member="${m.id}">
-      ${avatarHtml(m.photoData, m.name)}
-      <span class="m-info"><span class="m-name">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</span><br><span class="m-sub">${esc(m.roleInClub)} · ${esc(m.address)}</span></span>
-      <span aria-hidden="true">›</span>
-    </button>`).join('') || '<p class="muted">কেউ পাওয়া যায়নি।</p>');
+  const cards = rows.map((m) => `
+    <button type="button" class="mcard" data-member="${m.id}">
+      <span class="mcard-av">${m.photoData ? `<img src="${m.photoData}" alt="">` : `<span class="mcard-ini">${esc(String(m.name || '?').trim().charAt(0))}</span>`}</span>
+      <span class="mcard-name">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</span>
+      <span class="mcard-bio">${esc(m.roleInClub)} · পাওনান যুব সংঘ</span>
+      <span class="mcard-stats"><span><b>পদবি</b>${esc(m.roleInClub)}</span><span><b>এলাকা</b>${esc(m.address)}</span></span>
+    </button>`).join('');
+  list.innerHTML = `<p class="muted">মোট ${toBn(rows.length)} জন সদস্য</p>` + (cards ? `<div class="member-grid">${cards}</div>` : '<p class="muted">কেউ পাওয়া যায়নি।</p>');
   list.querySelectorAll('[data-member]').forEach((b) => b.addEventListener('click', () => openMember(b.dataset.member)));
 }
 async function openMember(id) {
