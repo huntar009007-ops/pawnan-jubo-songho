@@ -357,3 +357,21 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .pub-fund-row.is-out .amt{color:#be123c}
 .pay-strip{display:flex;flex-wrap:wrap;gap:7px;align-items:center;background:linear-gradient(145deg,#ffffff,#f2f8f2);border:1.5px solid rgba(212,160,23,.55);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:.95rem}
 .pay-strip strong{font-size:1.05rem;letter-spacing:1px;color:var(--green-900)}
+
+/* ---------- quick actions + top donors + ID card ---------- */
+.quick-bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:0 0 14px}
+.quick-btn{position:relative;border:1px solid rgba(255,255,255,.35);border-radius:16px;color:#fff;font-weight:800;font-size:.95rem;padding:13px 4px 11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;overflow:hidden;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.28),0 7px 16px rgba(4,47,26,.3)}
+.quick-btn::after{content:"";position:absolute;left:0;right:0;top:0;height:52%;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));pointer-events:none}
+.quick-btn .q-ic{font-size:1.35rem;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.quick-btn.q-fund{background:linear-gradient(145deg,#fde047,#b45309)}
+.quick-btn.q-ledger{background:linear-gradient(145deg,#38bdf8,#0369a1)}
+.quick-btn.q-gallery{background:linear-gradient(145deg,#fb7185,#be123c)}
+.quick-btn:active{transform:translateY(1px) scale(.96)}
+.top-donors h3{margin:0 0 8px}
+.td-row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px dashed rgba(4,47,26,.14)}
+.td-row:last-child{border-bottom:none}
+.td-medal{font-size:1.3rem}
+.td-name{flex:1;font-weight:700}
+.td-amt{font-weight:800;color:#15803d}
+.id-card-box{text-align:center}
+.id-card-box .muted{margin:4px 0 12px}

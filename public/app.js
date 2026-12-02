@@ -268,6 +268,7 @@ function buildNav() {
     top.innerHTML = items.map((n) =>
       `<button type="button" class="tnav-btn nv-${n.id}${currentView === n.id ? ' active' : ''}" data-nav="${n.id}" aria-label="${n.label}"><span class="ic">${n.icon}</span><span class="lbl">${n.label}</span></button>`).join('');
     top.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav)));
+    if (!window.__quickBound) { window.__quickBound = true; document.addEventListener('click', (e) => { const q = e.target.closest('[data-quick]'); if (q) showView(q.dataset.quick); }); }
     const act = top.querySelector('.tnav-btn.active');
     if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
@@ -295,6 +296,11 @@ async function renderHome() {
     <div id="homeBanner"></div>
     <div class="hero-photo" style="border-radius:16px;box-shadow:var(--shadow)"><img src="hero.jpg" alt="পাওনান যুব সংঘের দল"></div>
     <p class="muted" style="text-align:center;margin:10px 0 16px">স্বাগতম, <strong>${esc(me.name)}</strong>${me.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''} · মোট সদস্য: ${count} জন</p>
+    <div class="quick-bar">
+      <button type="button" class="quick-btn q-fund" data-quick="fund"><span class="q-ic">💰</span>চাঁদা দিন</button>
+      <button type="button" class="quick-btn q-ledger" data-quick="fund"><span class="q-ic">📊</span>আয়-ব্যয়</button>
+      <button type="button" class="quick-btn q-gallery" data-quick="gallery"><span class="q-ic">🖼️</span>গ্যালারি</button>
+    </div>
     <article class="notice">
       <div class="notice-banner">
         <div class="notice-date"><div class="d">১৬</div><div class="m">ডিসেম্বর</div></div>
@@ -707,6 +713,7 @@ async function renderFund() {
       <p class="pay-note">টাকা পাঠিয়ে অ্যাডমিনকে জানিয়ে দিন — আপনার নামে এন্ট্রি যোগ হয়ে যাবে।</p>
     </div>
     <div id="fundTotal"></div>
+    <div id="fundTop"></div>
     ${me.isAdmin ? `<div class="card"><h3>নতুন এন্ট্রি যোগ করুন</h3>
       <form class="inline-form" id="fundForm">
         <label>ধরন<select id="fdKind"><option value="in">আয় — সদস্যের চাঁদা / টাকা দেওয়া</option><option value="out">ব্যয় — খরচ</option></select></label>
@@ -741,6 +748,11 @@ async function renderFund() {
       <div class="fs-box out"><span class="fs-lbl">মোট ব্যয়</span><span class="fs-amt">৳ ${toBn((r.totalOut || 0).toLocaleString('en-IN'))}</span></div>
       <div class="fs-box bal"><span class="fs-lbl">বর্তমান ব্যালেন্স</span><span class="fs-amt">৳ ${toBn((r.balance || 0).toLocaleString('en-IN'))}</span></div>
     </div>`;
+    const sums = {};
+    (r.entries || []).filter((f) => f.kind !== 'out').forEach((f) => { sums[f.memberName] = (sums[f.memberName] || 0) + f.amountTaka; });
+    const top3 = Object.entries(sums).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const medals = ['🥇', '🥈', '🥉'];
+    document.getElementById('fundTop').innerHTML = top3.length ? `<div class="card top-donors"><h3>🏆 শীর্ষ দাতা</h3>${top3.map((t, i) => `<div class="td-row"><span class="td-medal">${medals[i]}</span><span class="td-name">${esc(t[0])}</span><span class="td-amt">৳ ${toBn(t[1].toLocaleString('en-IN'))}</span></div>`).join('')}</div>` : '';
     const list = document.getElementById('fundList');
     list.innerHTML = r.entries.map((f) => `
       <div class="card fund-row ${f.kind === 'out' ? 'is-out' : 'is-in'}">
@@ -753,6 +765,43 @@ async function renderFund() {
       try { await api('/fund/' + b.dataset.delFund, { method: 'DELETE' }); renderFund(); } catch (ex) { toast(ex.message); }
     }));
   } catch (ex) { document.getElementById('fundList').innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
+}
+
+/* ------------------------------------------------------------- ID card */
+function loadImg(src) { return new Promise((resolve) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = src; }); }
+async function downloadIdCard() {
+  try {
+    const W = 1040, H = 640;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#052e1b'); g.addColorStop(.55, '#0b5130'); g.addColorStop(1, '#083d24');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#d4a017'; x.lineWidth = 10; x.strokeRect(14, 14, W - 28, H - 28);
+    x.strokeStyle = 'rgba(245,211,41,.35)'; x.lineWidth = 2; x.strokeRect(30, 30, W - 60, H - 60);
+    const logo = await loadImg('logo.jpg');
+    if (logo) { x.save(); x.beginPath(); x.arc(118, 112, 62, 0, 7); x.clip(); x.drawImage(logo, 56, 50, 124, 124); x.restore(); x.strokeStyle = '#f5d329'; x.lineWidth = 4; x.beginPath(); x.arc(118, 112, 62, 0, 7); x.stroke(); }
+    x.fillStyle = '#ffffff'; x.font = '900 47px system-ui, sans-serif'; x.textBaseline = 'middle';
+    x.fillText('PAWNAN JUBO SONGHO', 205, 92);
+    x.fillStyle = '#f5d329'; x.font = '700 25px system-ui, sans-serif';
+    x.fillText('M E M B E R   I D   C A R D', 207, 140);
+    x.fillStyle = 'rgba(245,211,41,.85)'; x.fillRect(207, 162, 420, 3);
+    const photo = me.photoData ? await loadImg(me.photoData) : null;
+    x.save(); x.beginPath(); x.arc(190, 380, 118, 0, 7); x.clip();
+    if (photo) { const sc = Math.max(236 / photo.width, 236 / photo.height); const w = photo.width * sc, h = photo.height * sc; x.drawImage(photo, 190 - w / 2, 380 - h / 2, w, h); }
+    else { x.fillStyle = '#15803d'; x.fillRect(72, 262, 236, 236); x.fillStyle = '#fff'; x.font = '900 110px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText((me.name || 'স').trim().charAt(0), 190, 386); x.textAlign = 'left'; }
+    x.restore(); x.strokeStyle = '#f5d329'; x.lineWidth = 5; x.beginPath(); x.arc(190, 380, 118, 0, 7); x.stroke();
+    const rows = [['নাম', me.name || ''], ['পদবি', me.roleInClub || 'সদস্য'], ['মোবাইল', me.mobile || ''], ['ঠিকানা', me.address || 'পাওনান, মানিকগঞ্জ']];
+    let yy = 268;
+    rows.forEach((r) => {
+      x.fillStyle = '#f5d329'; x.font = '700 27px system-ui, sans-serif'; x.fillText(r[0], 360, yy);
+      x.fillStyle = '#ffffff'; x.font = '800 33px system-ui, sans-serif'; x.fillText(String(r[1]), 470, yy);
+      yy += 66;
+    });
+    x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '600 23px system-ui, sans-serif';
+    x.fillText('পাওনান, হাটিপাড়া, বংখুরী, মানিকগঞ্জ সদর', 360, yy + 16);
+    const a = document.createElement('a'); a.download = 'pawnan-id-card.png'; a.href = cv.toDataURL('image/png'); a.click();
+    toast('আইডি কার্ড ডাউনলোড হচ্ছে ✓');
+  } catch (e) { toast('দুঃখিত, কার্ড বানানো যায়নি'); }
 }
 
 /* ---------------------------------------------------------------- profile */
@@ -777,6 +826,10 @@ async function renderProfile() {
         <button class="btn-primary" type="submit">সংরক্ষণ করুন</button>
       </form>
     </div>
+    <div class="card id-card-box"><h3>🪪 আমার সদস্য আইডি কার্ড</h3>
+      <p class="muted">তোমার ছবি, নাম আর পদবিসহ প্রফেশনাল আইডি কার্ড — এক চাপে ছবি আকারে ডাউনলোড হবে।</p>
+      <button class="btn-primary" type="button" id="idCardBtn">⬇️ আইডি কার্ড ডাউনলোড করুন</button>
+    </div>
     <div class="card"><h3>পাসওয়ার্ড বদলান</h3>
       <form class="inline-form" id="passwordForm">
         <label>বর্তমান পাসওয়ার্ড<input id="pwCurrent" type="password" required></label>
@@ -786,6 +839,7 @@ async function renderProfile() {
       </form>
     </div>`;
   document.getElementById('profPhoto').addEventListener('change', (e) => readPhoto(e.target, (d) => { if (d) profPhotoData = d; toast('ছবি বেছে নেওয়া হয়েছে — সংরক্ষণ করুন'); }, 512, true));
+  document.getElementById('idCardBtn').addEventListener('click', () => downloadIdCard());
   document.getElementById('profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
