@@ -608,62 +608,46 @@ function renderGalleryView() {
 }
 
 /* ----------------------------------------------------------------- invite */
-function inviteMessage(name) {
+function inviteMessage() {
   const url = location.origin + '/';
-  return `আসসালামু আলাইকুম ${name}! আমি ${me.name}, পাওনান যুব সংঘের পক্ষ থেকে তোমাকে আমাদের ক্লাবের অ্যাপে আমন্ত্রণ জানাচ্ছি। ক্রিকেট, ফুটবল আর এলাকার মানুষের পাশে থাকার আমাদের সংগঠন — পাওনান যুব সংঘ। এই লিংকে গিয়ে রেজিস্ট্রেশন করো: ${url} — রেজিস্ট্রেশন করলেই সদস্য তালিকা, নোটিশ বোর্ড আর গ্রুপ চ্যাট দেখতে পারবে। ধন্যবাদ!`;
+  return `আসসালামু আলাইকুম! আমি ${me.name}, পাওনান যুব সংঘের পক্ষ থেকে তোমাকে আমাদের ক্লাবের ওয়েবসাইটে আমন্ত্রণ জানাচ্ছি। ক্রিকেট, ফুটবল আর এলাকার মানুষের পাশে থাকার আমাদের সংগঠন — পাওনান যুব সংঘ। এই লিংকে গিয়ে রেজিস্ট্রেশন করো: ${url} — রেজিস্ট্রেশন করলেই সদস্য তালিকা, নোটিশ বোর্ড আর গ্রুপ চ্যাট দেখতে পারবে। ধন্যবাদ!`;
 }
 async function renderInvite() {
   const el = document.getElementById('view-invite');
+  const url = location.origin + '/';
+  const msg = inviteMessage();
   el.innerHTML = `<h2 class="view-title">বন্ধুকে আমন্ত্রণ</h2>
-    <div class="card"><h3>নতুন আমন্ত্রণ</h3>
-      <form class="inline-form" id="inviteForm">
-        <label>বন্ধুর নাম<input id="invName" required></label>
-        <label>বন্ধুর মোবাইল নম্বর<input id="invMobile" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" required></label>
-        <p class="form-error" id="invError"></p>
-        <button class="btn-primary" type="submit">আমন্ত্রণ যোগ করুন</button>
-      </form>
-      <div id="inviteMsgBox" class="hidden" style="margin-top:14px">
-        <label style="font-weight:600">আমন্ত্রণের মেসেজ (কপি করে Messenger/WhatsApp-এ পাঠান)</label>
-        <textarea id="inviteMsg" rows="5" readonly style="width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);border-radius:12px"></textarea>
+    <div class="card">
+      <p style="margin-top:0">নাম-নম্বর কিছু লাগবে না — শুধু ওয়েবসাইটের লিংকটা শেয়ার করলেই হবে। বন্ধু লিংকে গিয়ে নিজে রেজিস্ট্রেশন করলেই সদস্য হয়ে যাবে।</p>
+      <div class="share-link-box">${esc(url)}</div>
+      <button type="button" class="btn-primary" id="shareBtn" style="margin-top:12px">📤 শেয়ার করুন</button>
+      <div class="share-grid">
+        <a class="share-btn" href="fb-messenger://share/?link=${encodeURIComponent(url)}">💬 Messenger</a>
+        <a class="share-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">🟢 WhatsApp</a>
+        <a class="share-btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}">📘 Facebook</a>
+        <button type="button" class="share-btn" id="copyLinkBtn">🔗 লিংক কপি করুন</button>
+      </div>
+      <div style="margin-top:16px">
+        <label style="font-weight:600">আমন্ত্রণের মেসেজ (কপি করে যেকোনো জায়গায় পাঠাতে পারো)</label>
+        <textarea id="inviteMsg" rows="5" readonly style="width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);border-radius:12px">${esc(msg)}</textarea>
         <div class="row-actions">
           <button type="button" class="btn-secondary" id="copyMsg">মেসেজ কপি করুন</button>
-          <button type="button" class="btn-secondary" id="copyLink">শুধু লিংক কপি করুন</button>
         </div>
       </div>
-    </div>
-    <div id="inviteList"><p class="muted">লোড হচ্ছে…</p></div>`;
-  document.getElementById('inviteForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = document.getElementById('invName').value.trim();
-    const mobile = document.getElementById('invMobile').value.trim();
-    try {
-      await api('/invites', { method: 'POST', body: { name, mobile } });
-      const box = document.getElementById('inviteMsgBox');
-      box.classList.remove('hidden');
-      document.getElementById('inviteMsg').value = inviteMessage(name);
-      toast('আমন্ত্রণ যোগ হয়েছে');
-      loadInvites();
-    } catch (ex) { document.getElementById('invError').textContent = ex.message; }
+    </div>`;
+  document.getElementById('shareBtn').addEventListener('click', async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: 'পাওনান যুব সংঘ', text: msg, url }); } catch (_) {}
+    } else {
+      copyText(url);
+    }
   });
+  document.getElementById('copyLinkBtn').addEventListener('click', () => copyText(url));
   document.getElementById('copyMsg').addEventListener('click', () => copyText(document.getElementById('inviteMsg').value));
-  document.getElementById('copyLink').addEventListener('click', () => copyText(location.origin + '/'));
-  loadInvites();
 }
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('কপি হয়েছে ✓'); }
   catch (_) { toast('কপি হয়নি — হাতে কপি করুন'); }
-}
-async function loadInvites() {
-  const list = document.getElementById('inviteList');
-  if (!list) return;
-  try {
-    const r = await api('/invites');
-    list.innerHTML = '<h3 style="margin:6px 0 10px">আমন্ত্রণের তালিকা</h3>' + (r.invites.map((i) => `
-      <div class="card invite-row">
-        <div><strong>${esc(i.name)}</strong><br><span class="muted">${esc(toBn(i.mobile))} · আমন্ত্রণ: ${esc(i.inviterName)}</span></div>
-        ${i.joined ? '<span class="joined-badge">যোগ দিয়েছেন ✓</span>' : '<span class="waiting-badge">অপেক্ষায়</span>'}
-      </div>`).join('') || '<p class="muted">এখনো কাউকে আমন্ত্রণ পাঠানো হয়নি।</p>');
-  } catch (ex) { list.innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
 }
 
 /* ------------------------------------------------------------------- fund */

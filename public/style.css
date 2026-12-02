@@ -265,3 +265,9 @@ input,textarea,select{font-family:inherit;font-size:1rem}
   .auth-brand-bn{margin-top:10px}
   .auth-main{padding:24px 18px}
 }
+
+/* ---------- invite share panel ---------- */
+.share-link-box{background:var(--green-050,#eaf5ec);border:1px dashed var(--green);border-radius:12px;padding:11px 13px;font-weight:700;word-break:break-all;text-align:center}
+.share-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.share-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:700;font-size:.92rem;text-decoration:none;cursor:pointer}
+.share-btn:active{transform:scale(.98)}
