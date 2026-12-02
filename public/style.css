@@ -18,7 +18,7 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 
 /* ---------- Landing hero ---------- */
 .top{background:var(--green-950);background-image:radial-gradient(ellipse 70% 55% at 50% -10%, rgba(250,204,21,.22), transparent 65%);color:#fff;text-align:center;padding:34px 20px 0;overflow:hidden}
-.logo-wrap{width:172px;height:172px;margin:0 auto;border-radius:50%;padding:5px;background:var(--yellow);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 6px rgba(250,204,21,.16)}
+.logo-wrap{width:230px;height:230px;margin:0 auto;border-radius:50%;padding:5px;background:var(--yellow);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 6px rgba(250,204,21,.16)}
 .logo-wrap img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .club-name{font-family:"Noto Sans Bengali",sans-serif;font-size:clamp(1.9rem,7.4vw,3.1rem);font-weight:800;line-height:1.2;margin:20px 0 2px;letter-spacing:.03em}
 .club-name .accent{color:var(--yellow)}
@@ -90,7 +90,7 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 
 /* ---------- App shell ---------- */
 .app-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;background:var(--green-950);color:#fff;padding:10px 16px}
-.app-logo{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--yellow)}
+.app-logo{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid var(--yellow)}
 .app-title{flex:1;line-height:1.25}
 .app-title strong{display:block;font-size:1rem;letter-spacing:.02em}
 .app-title span{font-size:.9rem;color:#cfe6d2}
