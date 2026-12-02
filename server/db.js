@@ -25,6 +25,8 @@ const SCHEMA = [
     address TEXT DEFAULT '',
     role_in_club TEXT DEFAULT 'সদস্য',
     photo_data TEXT DEFAULT '',
+    bio TEXT DEFAULT '',
+    verified INTEGER NOT NULL DEFAULT 0,
     blocked INTEGER NOT NULL DEFAULT 0,
     last_login_at INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
@@ -81,6 +83,12 @@ const SCHEMA = [
     created_by TEXT NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS follows (
+    member_id TEXT NOT NULL,
+    follower_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (member_id, follower_id)
+  )`,
   `CREATE TABLE IF NOT EXISTS activity_events (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -104,6 +112,8 @@ async function init() {
     mode = 'pg';
     for (const stmt of SCHEMA) await pool.query(stmt.replace(/ INTEGER/g, ' BIGINT'));
     await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS blocked BIGINT NOT NULL DEFAULT 0');
+    await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT \'\'');
+    await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS verified BIGINT NOT NULL DEFAULT 0');
   } else {
     const { DatabaseSync } = require('node:sqlite');
     const dir = path.join(__dirname, '..', 'data');
@@ -112,6 +122,8 @@ async function init() {
     mode = 'sqlite';
     for (const stmt of SCHEMA) sqliteDb.prepare(stmt).run();
     try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
+    try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN bio TEXT DEFAULT \'\'').run(); } catch (e) { /* column already exists */ }
+    try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN verified INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
   }
   return mode;
 }

@@ -64,7 +64,8 @@ function publicMember(m, { withMobile = false } = {}) {
   if (!m) return null;
   const out = {
     id: m.id, name: m.name, address: m.address, roleInClub: m.role_in_club,
-    photoData: m.photo_data || '', isAdmin: isAdminMember(m), blocked: Number(m.blocked) === 1,
+    photoData: m.photo_data || '', bio: m.bio || '', verified: Number(m.verified) === 1,
+    isAdmin: isAdminMember(m), blocked: Number(m.blocked) === 1,
     joinedAt: Number(m.created_at),
   };
   if (withMobile) out.mobile = m.mobile;
@@ -107,17 +108,18 @@ function validPhoto(p) {
 
 /* ------------------------------------------------------------------ auth */
 app.post('/api/register', wrap(async (req, res) => {
-  const { name, mobile, password, address = '', roleInClub = 'সদস্য', photoData = '' } = req.body || {};
+  const { name, mobile, password, address = '', roleInClub = 'সদস্য', photoData = '', bio = '' } = req.body || {};
   if (!name || !mobile || !password) return fail(res, 400, 'Name, mobile and password are required', 'নাম, মোবাইল ও পাসওয়ার্ড লাগবে');
   if (String(password).length < 6) return fail(res, 400, 'Password must be at least 6 characters', 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে');
   if (!/^01[3-9]\d{8}$/.test(String(mobile))) return fail(res, 400, 'Enter a valid Bangladeshi mobile number', 'সঠিক বাংলাদেশি মোবাইল নম্বর দিন');
   if (!validPhoto(photoData)) return fail(res, 400, 'Invalid photo', 'ছবিটি সঠিক নয়');
+  if (String(bio || '').length > 160) return fail(res, 400, 'Bio is too long (max 160 characters)', 'বায়ো অনেক বড় (সর্বোচ্চ ১৬০ অক্ষর)');
   if (await db.one('SELECT id FROM members WHERE mobile = ?', [mobile]))
     return fail(res, 400, 'An account with this mobile already exists — please log in', 'এই মোবাইল দিয়ে আগেই অ্যাকাউন্ট আছে — লগইন করুন');
   const salt = sec.makeSalt();
   const id = sec.uid('mem_');
-  await db.q('INSERT INTO members (id, name, mobile, pass_salt, pass_hash, address, role_in_club, photo_data, last_login_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [id, String(name).trim(), mobile, salt, sec.hashSecret(password, salt), String(address || ''), String(roleInClub || 'সদস্য'), photoData || '', now(), now()]);
+  await db.q('INSERT INTO members (id, name, mobile, pass_salt, pass_hash, address, role_in_club, photo_data, bio, last_login_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, String(name).trim(), mobile, salt, sec.hashSecret(password, salt), String(address || ''), String(roleInClub || 'সদস্য'), photoData || '', String(bio || ''), now(), now()]);
   await logActivity(id, 'register');
   await logActivity(id, 'login');
   const m = await db.one('SELECT * FROM members WHERE id = ?', [id]);
@@ -152,9 +154,11 @@ app.post('/api/profile', requireAuth, wrap(async (req, res) => {
   const b = req.body || {};
   const photo = b.photoData !== undefined ? b.photoData : req.user.photo_data;
   if (!validPhoto(photo || '')) return fail(res, 400, 'Invalid photo', 'ছবিটি সঠিক নয়');
-  await db.q('UPDATE members SET name = ?, address = ?, role_in_club = ?, photo_data = ? WHERE id = ?',
+  const bio = b.bio !== undefined ? String(b.bio) : (req.user.bio || '');
+  if (bio.length > 160) return fail(res, 400, 'Bio is too long (max 160 characters)', 'বায়ো অনেক বড় (সর্বোচ্চ ১৬০ অক্ষর)');
+  await db.q('UPDATE members SET name = ?, address = ?, role_in_club = ?, photo_data = ?, bio = ? WHERE id = ?',
     [String(b.name || req.user.name).trim(), b.address !== undefined ? String(b.address) : req.user.address,
-     b.roleInClub !== undefined ? String(b.roleInClub) : req.user.role_in_club, photo || '', req.user.id]);
+     b.roleInClub !== undefined ? String(b.roleInClub) : req.user.role_in_club, photo || '', bio, req.user.id]);
   if (b.newPassword) {
     if (!sec.verifySecret(b.currentPassword || '', req.user.pass_salt, req.user.pass_hash))
       return fail(res, 401, 'Current password is wrong', 'বর্তমান পাসওয়ার্ড ভুল');
@@ -165,16 +169,80 @@ app.post('/api/profile', requireAuth, wrap(async (req, res) => {
   ok(res, { user: publicMember(await db.one('SELECT * FROM members WHERE id = ?', [req.user.id]), { withMobile: true }) });
 }));
 
+/* Update own profile (name, address, role, photo, bio). */
+app.put('/api/me', requireAuth, wrap(async (req, res) => {
+  const b = req.body || {};
+  const photo = b.photoData !== undefined ? b.photoData : req.user.photo_data;
+  if (!validPhoto(photo || '')) return fail(res, 400, 'Invalid photo', 'ছবিটি সঠিক নয়');
+  const bio = b.bio !== undefined ? String(b.bio) : (req.user.bio || '');
+  if (bio.length > 160) return fail(res, 400, 'Bio is too long (max 160 characters)', 'বায়ো অনেক বড় (সর্বোচ্চ ১৬০ অক্ষর)');
+  await db.q('UPDATE members SET name = ?, address = ?, role_in_club = ?, photo_data = ?, bio = ? WHERE id = ?',
+    [String(b.name || req.user.name).trim(), b.address !== undefined ? String(b.address) : req.user.address,
+     b.roleInClub !== undefined ? String(b.roleInClub) : req.user.role_in_club, photo || '', bio, req.user.id]);
+  ok(res, { user: publicMember(await db.one('SELECT * FROM members WHERE id = ?', [req.user.id]), { withMobile: true }) });
+}));
+
 /* --------------------------------------------------------------- members */
+/* Follow graph in one pass: followersCount per member + the set of members
+   the viewer follows. Club-sized data, so plain JS maps are fine. */
+async function socialStats(viewerId) {
+  const rows = await db.q('SELECT member_id, follower_id FROM follows');
+  const counts = new Map();
+  const following = new Set();
+  for (const r of rows) {
+    counts.set(r.member_id, (counts.get(r.member_id) || 0) + 1);
+    if (viewerId && r.follower_id === viewerId) following.add(r.member_id);
+  }
+  return { counts, following };
+}
+function memberView(m, stats) {
+  const out = publicMember(m);
+  out.followersCount = stats.counts.get(m.id) || 0;
+  out.following = stats.following.has(m.id);
+  return out;
+}
+
 app.get('/api/members', requireAuth, wrap(async (req, res) => {
   const rows = await db.q('SELECT * FROM members ORDER BY created_at DESC');
-  ok(res, { members: rows.map((m) => publicMember(m)) });
+  const stats = await socialStats(req.user.id);
+  ok(res, { members: rows.map((m) => memberView(m, stats)) });
 }));
 
 app.get('/api/members/:id', requireAuth, wrap(async (req, res) => {
   const m = await db.one('SELECT * FROM members WHERE id = ?', [req.params.id]);
   if (!m) return fail(res, 404, 'Member not found', 'সদস্য পাওয়া যায়নি');
-  ok(res, { member: publicMember(m, { withMobile: true }) });
+  const stats = await socialStats(req.user.id);
+  const out = memberView(m, stats);
+  out.mobile = m.mobile;
+  ok(res, { member: out });
+}));
+
+app.post('/api/members/:id/follow', requireAuth, wrap(async (req, res) => {
+  const m = await db.one('SELECT * FROM members WHERE id = ?', [req.params.id]);
+  if (!m) return fail(res, 404, 'Member not found', 'সদস্য পাওয়া যায়নি');
+  if (m.id === req.user.id) return fail(res, 400, 'You cannot follow yourself', 'নিজেকে ফলো করা যাবে না');
+  const existing = await db.one('SELECT member_id FROM follows WHERE member_id = ? AND follower_id = ?', [m.id, req.user.id]);
+  if (!existing) await db.q('INSERT INTO follows (member_id, follower_id, created_at) VALUES (?, ?, ?)', [m.id, req.user.id, now()]);
+  const c = await db.one('SELECT COUNT(*) AS n FROM follows WHERE member_id = ?', [m.id]);
+  ok(res, { followersCount: Number(c.n), following: true });
+}));
+
+app.post('/api/members/:id/unfollow', requireAuth, wrap(async (req, res) => {
+  const m = await db.one('SELECT * FROM members WHERE id = ?', [req.params.id]);
+  if (!m) return fail(res, 404, 'Member not found', 'সদস্য পাওয়া যায়নি');
+  if (m.id === req.user.id) return fail(res, 400, 'You cannot follow yourself', 'নিজেকে ফলো করা যাবে না');
+  await db.q('DELETE FROM follows WHERE member_id = ? AND follower_id = ?', [m.id, req.user.id]);
+  const c = await db.one('SELECT COUNT(*) AS n FROM follows WHERE member_id = ?', [m.id]);
+  ok(res, { followersCount: Number(c.n), following: false });
+}));
+
+/* Admin only: mark/unmark a member as verified (gold badge). */
+app.post('/api/members/:id/verified', requireAuth, requireAdmin, wrap(async (req, res) => {
+  const m = await db.one('SELECT * FROM members WHERE id = ?', [req.params.id]);
+  if (!m) return fail(res, 404, 'Member not found', 'সদস্য পাওয়া যায়নি');
+  const v = (req.body || {}).verified ? 1 : 0;
+  await db.q('UPDATE members SET verified = ? WHERE id = ?', [v, m.id]);
+  ok(res, { verified: v === 1 });
 }));
 
 /* --------------------------------------------------------------- notices */

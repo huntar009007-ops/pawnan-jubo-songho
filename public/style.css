@@ -214,14 +214,27 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .banner-preview{width:100%;max-height:150px;object-fit:cover;border-radius:12px;border:2px solid var(--yellow)}
 .bn-thumb{width:74px;height:46px;object-fit:cover;border-radius:9px}
 
-/* ---------- member profile cards (green-gold) ---------- */
-.member-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:380px){.member-grid{grid-template-columns:1fr}}
-.mcard{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;background:linear-gradient(165deg,var(--green-950),var(--green-900));border:1px solid rgba(250,204,21,.35);border-top:4px solid var(--yellow);border-radius:16px;padding:16px 10px 12px;color:#fff;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s ease}
-.mcard:active{transform:scale(.985)}
-.mcard-av img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--yellow);display:block}
-.mcard-ini{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--green-700),var(--green-900));border:3px solid var(--yellow);color:var(--yellow-soft);font-weight:800;font-size:1.5rem;display:flex;align-items:center;justify-content:center}
-.mcard-name{font-weight:800;font-size:.98rem;margin-top:9px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;line-height:1.3}
-.mcard-bio{color:#cfe6d2;font-size:.78rem;margin-top:3px;line-height:1.45}
-.mcard-stats{border-top:1px solid rgba(255,255,255,.18);margin-top:10px;padding-top:8px;display:flex;justify-content:space-around;width:100%;font-size:.74rem;color:#eaf5ec;gap:6px}
-.mcard-stats b{display:block;color:var(--yellow);font-size:.72rem;margin-bottom:1px}
+/* ---------- member profile cards, Style 2 (green-gold) ---------- */
+.member-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:340px){.member-grid{grid-template-columns:1fr}}
+@media (min-width:720px){.member-grid{grid-template-columns:repeat(3,1fr);gap:14px}}
+.pcard{position:relative;border-radius:26px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(150deg,var(--green-700),var(--green-950));border:1px solid rgba(250,204,21,.35);box-shadow:var(--shadow);cursor:pointer;transition:transform .12s ease}
+.pcard:active{transform:scale(.985)}
+.pcard-photo{position:absolute;inset:0}
+.pcard-photo img{width:100%;height:100%;object-fit:cover}
+.pcard-ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:4.2rem;font-weight:800;color:var(--yellow-soft)}
+.pcard-frost{position:absolute;left:0;right:0;bottom:0;height:66%;background:linear-gradient(to bottom,transparent,rgba(7,39,26,.52) 42%,rgba(7,39,26,.93));pointer-events:none}
+.pcard-body{position:absolute;left:0;right:0;bottom:0;padding:12px 13px 13px;color:#fff}
+.pcard-name{font-weight:700;font-size:1.02rem;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.3}
+.vbadge{width:19px;height:19px;flex:none}
+.pcard-name .admin-badge,.pcard-name .blocked-badge{margin-left:0}
+.pcard-bio{margin:4px 0 10px;font-size:.82rem;line-height:1.45;color:#d9ecd9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.35em}
+.pcard-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.pcard-count{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:.92rem}
+.pcard-ic{width:16px;height:16px;opacity:.75;flex:none}
+.pcard-follow{border:1px solid transparent;border-radius:999px;padding:8px 15px;font-weight:700;font-size:.85rem;background:linear-gradient(135deg,var(--yellow),#eab308);color:#1a2b12;box-shadow:0 4px 12px rgba(250,204,21,.4);transition:transform .1s ease}
+.pcard-follow:active{transform:scale(.95)}
+.pcard-follow.on{background:#111111;color:#fff;border-color:rgba(250,204,21,.55);box-shadow:none}
+.profile-bio{color:var(--muted);margin:2px 0 0;font-size:.98rem}
+.profile-counts{display:flex;gap:18px;justify-content:center;margin-top:12px;font-weight:600}
+.profile-head .vbadge{width:21px;height:21px;vertical-align:-3px}

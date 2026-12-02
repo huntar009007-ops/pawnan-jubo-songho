@@ -49,18 +49,28 @@ function avatarHtml(photoData, name, xl = false) {
 }
 
 /* ------------------------------------------------------------ photo picker */
-function readPhoto(input, cb, maxSize = 512) {
+function readPhoto(input, cb, maxSize = 512, square = false) {
   const file = input.files && input.files[0];
   if (!file) return cb('');
   const img = new Image();
   const url = URL.createObjectURL(file);
   img.onload = () => {
     const max = maxSize;
-    const scale = Math.min(1, max / Math.max(img.width, img.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const ctx = canvas.getContext('2d');
+    if (square) {
+      /* Center-crop to a square, then shrink — profile photos stay light. */
+      const side = Math.min(img.width, img.height);
+      const out = Math.min(max, side);
+      canvas.width = out;
+      canvas.height = out;
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, out, out);
+    } else {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
     URL.revokeObjectURL(url);
     cb(canvas.toDataURL('image/jpeg', 0.85));
   };
@@ -186,7 +196,7 @@ document.getElementById('regPhoto').addEventListener('change', (e) => {
     regPhotoData = d;
     const p = document.getElementById('regPhotoPreview');
     if (d) { p.src = d; p.classList.remove('hidden'); } else p.classList.add('hidden');
-  });
+  }, 512, true);
 });
 
 loginForm.addEventListener('submit', async (e) => {
@@ -395,19 +405,42 @@ async function renderMembers() {
     document.getElementById('memberSearch').addEventListener('input', (e) => drawMembers(e.target.value));
   } catch (ex) { el.insertAdjacentHTML('beforeend', `<p class="form-error">${esc(ex.message)}</p>`); }
 }
+const VERIFIED_BADGE = '<svg class="vbadge" viewBox="0 0 24 24" aria-label="Verified"><path fill="#facc15" d="M12 1l2.6 2 3.2-.3 1.2 3 2.8 1.6-.6 3.2L22 12l-1.8 2.5.6 3.2-2.8 1.6-1.2 3-3.2-.3L12 23l-2.6-2-3.2.3-1.2-3-2.8-1.6.6-3.2L2 12l1.8-2.5-.6-3.2 2.8-1.6 1.2-3 3.2.3z"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#07271a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const USER_ICON = '<svg class="pcard-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
+
 function drawMembers(q) {
   const list = document.getElementById('memberList');
   const s = String(q || '').toLowerCase();
-  const rows = allMembers.filter((m) => !s || (m.name + ' ' + m.address + ' ' + m.roleInClub).toLowerCase().includes(s));
+  const rows = allMembers.filter((m) => !s || (m.name + ' ' + m.address + ' ' + m.roleInClub + ' ' + (m.bio || '')).toLowerCase().includes(s));
   const cards = rows.map((m) => `
-    <button type="button" class="mcard" data-member="${m.id}">
-      <span class="mcard-av">${m.photoData ? `<img src="${m.photoData}" alt="">` : `<span class="mcard-ini">${esc(String(m.name || '?').trim().charAt(0))}</span>`}</span>
-      <span class="mcard-name">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</span>
-      <span class="mcard-bio">${esc(m.roleInClub)} · পাওনান যুব সংঘ</span>
-      <span class="mcard-stats"><span><b>পদবি</b>${esc(m.roleInClub)}</span></span>
-    </button>`).join('');
+    <div class="pcard" data-member="${m.id}" role="button" tabindex="0">
+      <div class="pcard-photo">${m.photoData ? `<img src="${m.photoData}" alt="">` : `<span class="pcard-ini">${esc(String(m.name || '?').trim().charAt(0))}</span>`}</div>
+      <div class="pcard-frost"></div>
+      <div class="pcard-body">
+        <div class="pcard-name">${esc(m.name)}${m.verified ? VERIFIED_BADGE : ''}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</div>
+        <p class="pcard-bio">${esc(m.bio || m.roleInClub)}</p>
+        <div class="pcard-row">
+          <span class="pcard-count">${USER_ICON}<span data-fcount="${m.id}">${toBn(m.followersCount || 0)}</span></span>
+          ${m.id !== me.id ? `<button type="button" class="pcard-follow${m.following ? ' on' : ''}" data-follow="${m.id}">${m.following ? 'Following ✓' : 'Follow +'}</button>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
   list.innerHTML = `<p class="muted">মোট ${toBn(rows.length)} জন সদস্য</p>` + (cards ? `<div class="member-grid">${cards}</div>` : '<p class="muted">কেউ পাওয়া যায়নি।</p>');
-  list.querySelectorAll('[data-member]').forEach((b) => b.addEventListener('click', () => openMember(b.dataset.member)));
+  list.querySelectorAll('[data-member]').forEach((c) => c.addEventListener('click', () => openMember(c.dataset.member)));
+  list.querySelectorAll('[data-follow]').forEach((b) => b.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const id = b.dataset.follow;
+    const m = allMembers.find((x) => x.id === id);
+    const next = !(m && m.following);
+    try {
+      const r = await api('/members/' + id + (next ? '/follow' : '/unfollow'), { method: 'POST' });
+      if (m) { m.following = r.following; m.followersCount = r.followersCount; }
+      b.classList.toggle('on', r.following);
+      b.textContent = r.following ? 'Following ✓' : 'Follow +';
+      const fc = list.querySelector(`[data-fcount="${id}"]`);
+      if (fc) fc.textContent = toBn(r.followersCount);
+    } catch (ex) { toast(ex.message); }
+  }));
 }
 async function openMember(id) {
   const el = document.getElementById('view-member');
@@ -422,7 +455,13 @@ async function openMember(id) {
       <button type="button" class="small-btn" id="backToMembers">← সদস্য তালিকায় ফিরুন</button>
       <div class="card profile-head" style="margin-top:12px">
         ${avatarHtml(m.photoData, m.name, true)}
-        <h3 style="font-size:1.3rem">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</h3>
+        <h3 style="font-size:1.3rem">${esc(m.name)}${m.verified ? VERIFIED_BADGE : ''}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</h3>
+        ${m.bio ? `<p class="profile-bio">${esc(m.bio)}</p>` : ''}
+        <div class="profile-counts"><span class="pcard-count">${USER_ICON}<b data-pf-count>${toBn(m.followersCount || 0)}</b>&nbsp;ফলোয়ার</span></div>
+        <div class="row-actions" style="justify-content:center">
+          ${m.id !== me.id ? `<button type="button" class="pcard-follow${m.following ? ' on' : ''}" id="pfFollow">${m.following ? 'Following ✓' : 'Follow +'}</button>` : ''}
+          ${me.isAdmin ? `<button type="button" class="btn-secondary" id="toggleVerified">${m.verified ? 'ভেরিফাইড ✓ — বন্ধ করুন' : 'ভেরিফাইড করুন'}</button>` : ''}
+        </div>
         <div class="kv">
           <span class="k">ভূমিকা</span><span class="v">${esc(m.roleInClub)}</span>
           <span class="k">ঠিকানা</span><span class="v">${esc(m.address) || '—'}</span>
@@ -432,6 +471,26 @@ async function openMember(id) {
         ${me.isAdmin && !m.isAdmin ? `<div class="row-actions">${m.blocked ? '<button type="button" class="btn-secondary" id="unblockMember">ব্লক খুলুন</button>' : '<button type="button" class="btn-danger" id="blockMember">ব্লক করুন</button>'}<button type="button" class="btn-danger" id="removeMember">সদস্য সরিয়ে দিন</button></div>` : ''}
       </div>`;
     document.getElementById('backToMembers').addEventListener('click', () => showView('members'));
+    const pf = document.getElementById('pfFollow');
+    if (pf) pf.addEventListener('click', async () => {
+      const next = !m.following;
+      try {
+        const r = await api('/members/' + id + (next ? '/follow' : '/unfollow'), { method: 'POST' });
+        m.following = r.following; m.followersCount = r.followersCount;
+        pf.classList.toggle('on', r.following);
+        pf.textContent = r.following ? 'Following ✓' : 'Follow +';
+        const fc = el.querySelector('[data-pf-count]');
+        if (fc) fc.textContent = toBn(r.followersCount);
+      } catch (ex) { toast(ex.message); }
+    });
+    const tv = document.getElementById('toggleVerified');
+    if (tv) tv.addEventListener('click', async () => {
+      try {
+        await api('/members/' + id + '/verified', { method: 'POST', body: { verified: !m.verified } });
+        toast(m.verified ? 'ভেরিফাইড বন্ধ করা হয়েছে' : 'ভেরিফাইড করা হয়েছে ✓');
+        openMember(id);
+      } catch (ex) { toast(ex.message); }
+    });
     const bm = document.getElementById('blockMember');
     if (bm) bm.addEventListener('click', async () => {
       if (!confirm(m.name + '-কে ব্লক করবেন? তিনি আর লগইন করতে পারবেন না।')) return;
@@ -662,6 +721,7 @@ async function renderProfile() {
           <label class="btn-secondary file-btn">ছবি বদলান<input id="profPhoto" type="file" accept="image/*" hidden></label>
         </div>
         <label>নাম<input id="pfName" value="${esc(me.name)}" required></label>
+        <label>বায়ো (ছোট পরিচিতি)<input id="pfBio" maxlength="160" value="${esc(me.bio || '')}" placeholder="নিজের সম্পর্কে এক লাইন"></label>
         <label>ঠিকানা<input id="pfAddress" value="${esc(me.address)}"></label>
         <label>ক্লাবে ভূমিকা<input id="pfRole" value="${esc(me.roleInClub)}"></label>
         <label>মোবাইল (বদলানো যাবে না)<input value="${esc(toBn(me.mobile))}" disabled></label>
@@ -677,11 +737,11 @@ async function renderProfile() {
         <button class="btn-primary" type="submit">পাসওয়ার্ড বদলান</button>
       </form>
     </div>`;
-  document.getElementById('profPhoto').addEventListener('change', (e) => readPhoto(e.target, (d) => { if (d) profPhotoData = d; toast('ছবি বেছে নেওয়া হয়েছে — সংরক্ষণ করুন'); }));
+  document.getElementById('profPhoto').addEventListener('change', (e) => readPhoto(e.target, (d) => { if (d) profPhotoData = d; toast('ছবি বেছে নেওয়া হয়েছে — সংরক্ষণ করুন'); }, 512, true));
   document.getElementById('profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      const r = await api('/profile', { method: 'POST', body: { name: document.getElementById('pfName').value.trim(), address: document.getElementById('pfAddress').value.trim(), roleInClub: document.getElementById('pfRole').value.trim(), photoData: profPhotoData } });
+      const r = await api('/me', { method: 'PUT', body: { name: document.getElementById('pfName').value.trim(), bio: document.getElementById('pfBio').value.trim(), address: document.getElementById('pfAddress').value.trim(), roleInClub: document.getElementById('pfRole').value.trim(), photoData: profPhotoData } });
       me = r.user;
       toast('প্রোফাইল সংরক্ষিত হয়েছে ✓');
       renderProfile();
