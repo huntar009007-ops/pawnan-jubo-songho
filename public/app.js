@@ -300,6 +300,7 @@ async function renderHome() {
       </div>
       <div class="notice-body">
         <p>পাওনান যুব সংঘের আয়োজনে <strong>পাওনান প্রিমিয়ার লিগ (PPL)</strong> ডে-নাইট ক্রিকেট টুর্নামেন্ট — স্থান: পাওনান, হাটিপাড়া, বংখুরী, মানিকগঞ্জ সদর।</p>
+        <div class="ppl-count" data-countdown></div>
         <div class="invite-banner">সবাই আমন্ত্রিত — মাঠে দেখা হবে!</div>
       </div>
     </article>
@@ -667,6 +668,26 @@ async function renderInvite() {
   document.getElementById('copyLinkBtn').addEventListener('click', () => copyText(url));
   document.getElementById('copyMsg').addEventListener('click', () => copyText(document.getElementById('inviteMsg').value));
 }
+/* ------------------------------------------------------- PPL countdown */
+const PPL_TARGET = new Date('2026-12-16T00:00:00+06:00').getTime();
+function tickCountdown() {
+  const els = document.querySelectorAll('[data-countdown]');
+  if (!els.length) return;
+  const diff = PPL_TARGET - Date.now();
+  let html;
+  if (diff <= 0 && Date.now() < PPL_TARGET + 86400000) {
+    html = '<span class="pc-big">আজই ম্যাচের দিন! 🏏</span>';
+  } else if (diff <= 0) {
+    html = '<span class="pc-big">টুর্নামেন্ট সম্পন্ন হয়েছে</span>';
+  } else {
+    const d = Math.floor(diff / 86400000), h = Math.floor(diff / 3600000) % 24, m = Math.floor(diff / 60000) % 60, sec = Math.floor(diff / 1000) % 60;
+    html = `<span class="pc-label">খেলা শুরু হতে বাকি</span><span class="pc-nums"><b>${toBn(d)}</b> দিন <b>${toBn(String(h).padStart(2, '0'))}</b> ঘণ্টা <b>${toBn(String(m).padStart(2, '0'))}</b> মিনিট <b>${toBn(String(sec).padStart(2, '0'))}</b> সেকেন্ড</span>`;
+  }
+  els.forEach((e) => { e.innerHTML = html; });
+}
+setInterval(tickCountdown, 1000);
+document.addEventListener('DOMContentLoaded', tickCountdown);
+
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('কপি হয়েছে ✓'); }
   catch (_) { toast('কপি হয়নি — হাতে কপি করুন'); }

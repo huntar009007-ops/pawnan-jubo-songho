@@ -304,3 +304,12 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .pcard-follow:active{transform:scale(.96)}
 .share-btn{transition:transform .12s ease;box-shadow:0 3px 10px rgba(0,40,20,.08)}
 .share-btn:active{transform:scale(.97)}
+
+/* ---------- PPL countdown ---------- */
+.ppl-count{margin:12px 0 4px;background:linear-gradient(135deg,#052e1b,#0b5130);border:1.5px solid rgba(212,160,23,.6);border-radius:14px;color:#eaf5ec;text-align:center;padding:10px 12px}
+.ppl-count .pc-label{display:block;font-size:.78rem;color:#f5d329;letter-spacing:.4px;margin-bottom:2px}
+.ppl-count .pc-nums{font-size:1.02rem}
+.ppl-count .pc-nums b{color:#f5d329;font-size:1.15rem}
+.ppl-count .pc-big{font-weight:800;font-size:1.05rem;color:#f5d329}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#appMain .view:not(.hidden){animation:viewIn .28s ease}
