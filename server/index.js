@@ -405,19 +405,28 @@ app.delete('/api/admin/banners/:id', requireAuth, requireAdmin, wrap(async (req,
 /* ------------------------------------------------- member showcase (ছবিসহ সদস্য) */
 /* Public: the photo+name cards the admin puts on the landing page. */
 app.get('/api/showcase', wrap(async (req, res) => {
-  const rows = await db.q('SELECT * FROM showcase_members ORDER BY created_at ASC');
-  ok(res, { members: rows.map((r) => ({ id: r.id, name: r.name, roleLabel: r.role_label, photoData: r.photo_data || '' })) });
+  const rows = await db.q('SELECT * FROM showcase_members ORDER BY vip DESC, created_at ASC');
+  ok(res, { members: rows.map((r) => ({ id: r.id, name: r.name, roleLabel: r.role_label, photoData: r.photo_data || '', vip: !!Number(r.vip || 0) })) });
 }));
 
 /* Admin only: add a showcase member (name + photo, one by one). */
 app.post('/api/admin/showcase', requireAuth, requireAdmin, wrap(async (req, res) => {
-  const { name, roleLabel = 'সদস্য', photoData = '' } = req.body || {};
+  const { name, roleLabel = 'সদস্য', photoData = '', vip = false } = req.body || {};
   if (!name || !String(name).trim()) return fail(res, 400, 'A name is required', 'নাম লিখুন');
   if (!validPhoto(photoData)) return fail(res, 400, 'Photo is too large or invalid', 'ছবিটা বড় বা সঠিক নয়');
   const id = sec.uid('sc_');
-  await db.q('INSERT INTO showcase_members (id, name, role_label, photo_data, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    [id, String(name).trim(), String(roleLabel || 'সদস্য').trim() || 'সদস্য', photoData, req.user.id, now()]);
+  await db.q('INSERT INTO showcase_members (id, name, role_label, photo_data, vip, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [id, String(name).trim(), String(roleLabel || 'সদস্য').trim() || 'সদস্য', photoData, vip ? 1 : 0, req.user.id, now()]);
   ok(res, { id });
+}));
+
+/* Admin only: set/unset VIP on a showcase member. */
+app.post('/api/admin/showcase/:id/vip', requireAuth, requireAdmin, wrap(async (req, res) => {
+  const rows = await db.q('SELECT id FROM showcase_members WHERE id = ?', [req.params.id]);
+  if (!rows.length) return fail(res, 404, 'Showcase member not found', 'পাওয়া যায়নি');
+  const vip = req.body && req.body.vip ? 1 : 0;
+  await db.q('UPDATE showcase_members SET vip = ? WHERE id = ?', [vip, req.params.id]);
+  ok(res, { vip: !!vip });
 }));
 
 /* Admin only: remove a showcase member. */

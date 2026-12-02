@@ -80,6 +80,7 @@ const SCHEMA = [
     name TEXT NOT NULL,
     role_label TEXT DEFAULT 'সদস্য',
     photo_data TEXT DEFAULT '',
+    vip INTEGER NOT NULL DEFAULT 0,
     created_by TEXT NOT NULL,
     created_at INTEGER NOT NULL
   )`,
@@ -114,6 +115,7 @@ async function init() {
     await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS blocked BIGINT NOT NULL DEFAULT 0');
     await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT \'\'');
     await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS verified BIGINT NOT NULL DEFAULT 0');
+    await pool.query('ALTER TABLE showcase_members ADD COLUMN IF NOT EXISTS vip BIGINT NOT NULL DEFAULT 0');
   } else {
     const { DatabaseSync } = require('node:sqlite');
     const dir = path.join(__dirname, '..', 'data');
@@ -124,6 +126,7 @@ async function init() {
     try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
     try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN bio TEXT DEFAULT \'\'').run(); } catch (e) { /* column already exists */ }
     try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN verified INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
+    try { sqliteDb.prepare('ALTER TABLE showcase_members ADD COLUMN vip INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
   }
   return mode;
 }

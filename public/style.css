@@ -271,3 +271,11 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .share-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .share-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:700;font-size:.92rem;text-decoration:none;cursor:pointer}
 .share-btn:active{transform:scale(.98)}
+
+/* ---------- VIP showcase cards ---------- */
+.sc-card{position:relative}
+.sc-card.vip{border:2px solid #d4a017;background:linear-gradient(180deg,#fffbe8,#fff3c4);box-shadow:0 10px 26px rgba(212,160,23,.35)}
+.sc-vip-badge{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#b8860b,#f5d329);color:#231a00;font-weight:800;font-size:.7rem;padding:3px 10px;border-radius:999px;letter-spacing:.4px;box-shadow:0 3px 8px rgba(0,0,0,.25);z-index:2}
+.vip-badge{background:linear-gradient(90deg,#b8860b,#f5d329);color:#231a00;font-weight:800;font-size:.68rem;padding:2px 8px;border-radius:999px;vertical-align:middle}
+.check-row{display:flex;align-items:center;gap:8px;font-weight:600}
+.check-row input{width:auto}

@@ -169,7 +169,7 @@ async function loadShowcase() {
     const grid = document.getElementById('showcaseGrid');
     if (!r.members || !r.members.length) { sec.classList.add('hidden'); return; }
     grid.innerHTML = r.members.map((m) => `
-      <div class="sc-card">${avatarHtml(m.photoData, m.name, true)}<div class="sc-name">${esc(m.name)}</div><div class="sc-role">${esc(m.roleLabel)}</div></div>`).join('');
+      <div class="sc-card${m.vip ? ' vip' : ''}">${m.vip ? '<span class="sc-vip-badge">⭐ VIP</span>' : ''}${avatarHtml(m.photoData, m.name, true)}<div class="sc-name">${esc(m.name)}</div><div class="sc-role">${esc(m.roleLabel)}</div></div>`).join('');
     sec.classList.remove('hidden');
   } catch (e) { /* showcase is optional on the landing */ }
 }
@@ -365,6 +365,7 @@ async function renderMembers() {
       <form class="inline-form" id="scForm">
         <label>নাম<input id="scName" required placeholder="সদস্যের নাম"></label>
         <label>পদবি<input id="scRole" placeholder="সদস্য"></label>
+        <label class="check-row"><input type="checkbox" id="scVip"> ⭐ VIP হিসেবে যোগ করুন (সভাপতি / ক্যাশিয়ারের জন্য)</label>
         <div class="photo-row"><img id="scPhotoPreview" class="avatar-preview hidden" alt=""><label class="btn-secondary file-btn">ছবি বেছে নিন<input id="scPhoto" type="file" accept="image/*" hidden></label></div>
         <p class="form-error" id="scError"></p>
         <button class="btn-primary" type="submit">যোগ করুন</button>
@@ -378,10 +379,13 @@ async function renderMembers() {
         const r = await api('/showcase');
         const box = document.getElementById('scAdminList');
         box.innerHTML = (r.members || []).map((m) => `
-          <div class="sc-admin-row">${avatarHtml(m.photoData, m.name)}<span class="m-info"><span class="m-name">${esc(m.name)}</span><br><span class="m-sub">${esc(m.roleLabel)}</span></span><button type="button" class="btn-danger" data-sc-del="${m.id}">সরান</button></div>`).join('');
+          <div class="sc-admin-row">${avatarHtml(m.photoData, m.name)}<span class="m-info"><span class="m-name">${esc(m.name)}${m.vip ? ' <span class="vip-badge">⭐ VIP</span>' : ''}</span><br><span class="m-sub">${esc(m.roleLabel)}</span></span><button type="button" class="btn-secondary" data-sc-vip="${m.id}" data-vip="${m.vip ? 1 : 0}">${m.vip ? 'VIP সরান' : '⭐ VIP করুন'}</button><button type="button" class="btn-danger" data-sc-del="${m.id}">সরান</button></div>`).join('');
         box.querySelectorAll('[data-sc-del]').forEach((b) => b.addEventListener('click', async () => {
           if (!confirm('এই সদস্যকে সামনের পেজ থেকে সরিয়ে দেবেন?')) return;
           try { await api('/admin/showcase/' + b.dataset.scDel, { method: 'DELETE' }); toast('সরানো হয়েছে'); drawScList(); } catch (ex) { toast(ex.message); }
+        }));
+        box.querySelectorAll('[data-sc-vip]').forEach((b) => b.addEventListener('click', async () => {
+          try { await api('/admin/showcase/' + b.dataset.scVip + '/vip', { method: 'POST', body: { vip: b.dataset.vip !== '1' } }); toast('আপডেট হয়েছে'); drawScList(); } catch (ex) { toast(ex.message); }
         }));
       } catch (e) { /* ignore */ }
     };
@@ -395,7 +399,7 @@ async function renderMembers() {
       e.preventDefault();
       const err = document.getElementById('scError'); err.textContent = '';
       try {
-        await api('/admin/showcase', { method: 'POST', body: { name: document.getElementById('scName').value.trim(), roleLabel: document.getElementById('scRole').value.trim() || 'সদস্য', photoData: scPhotoData } });
+        await api('/admin/showcase', { method: 'POST', body: { name: document.getElementById('scName').value.trim(), roleLabel: document.getElementById('scRole').value.trim() || 'সদস্য', photoData: scPhotoData, vip: document.getElementById('scVip').checked } });
         toast('সদস্য যোগ হয়েছে — সামনের পেজে দেখা যাচ্ছে');
         renderMembers();
       } catch (ex) { err.textContent = ex.message; }
