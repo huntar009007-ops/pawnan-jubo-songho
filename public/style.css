@@ -290,3 +290,17 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 
 .tnav-btn .ic{display:inline-flex;align-items:center;justify-content:center}
 .tnav-btn .ic svg{width:21px;height:21px;display:block}
+
+/* ---------- unique pill buttons (same style family as the nav) ---------- */
+.btn-primary,.btn-secondary,.btn-danger,.btn-logout,.small-btn,.share-btn,.pcard-follow,.file-btn{border-radius:999px !important}
+.btn-primary{background:linear-gradient(135deg,#005c2e,#00964b 60%,#00b359);box-shadow:0 8px 20px rgba(0,120,60,.35),inset 0 1px 0 rgba(255,255,255,.35);letter-spacing:.2px;transition:transform .12s ease,box-shadow .12s ease}
+.btn-primary:active{transform:scale(.97);box-shadow:0 4px 10px rgba(0,120,60,.3)}
+.btn-secondary{background:linear-gradient(180deg,#ffffff,#f2f7f2);border:1.5px solid rgba(212,160,23,.55);box-shadow:0 4px 12px rgba(0,40,20,.10);transition:transform .12s ease}
+.btn-secondary:active{transform:scale(.97)}
+.btn-danger{box-shadow:0 6px 16px rgba(180,30,30,.25);transition:transform .12s ease}
+.btn-danger:active{transform:scale(.97)}
+.btn-logout{background:linear-gradient(135deg,var(--yellow),#eab308);box-shadow:0 6px 16px rgba(250,204,21,.4)}
+.pcard-follow{box-shadow:0 6px 16px rgba(0,60,30,.30);transition:transform .12s ease}
+.pcard-follow:active{transform:scale(.96)}
+.share-btn{transition:transform .12s ease;box-shadow:0 3px 10px rgba(0,40,20,.08)}
+.share-btn:active{transform:scale(.97)}
