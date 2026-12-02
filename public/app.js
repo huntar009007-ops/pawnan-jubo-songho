@@ -475,6 +475,7 @@ async function openMember(id) {
           <span class="k">মোবাইল</span><span class="v"><a href="tel:${esc(m.mobile)}">${esc(toBn(m.mobile))}</a></span>
           <span class="k">যোগদান</span><span class="v">${fmtDate(m.joinedAt)}</span>
         </div>
+        ${me.isAdmin ? `<div class="role-edit"><label>পদবি (শুধু অ্যাডমিন বদলাতে পারে)<input id="roleInput" value="${esc(m.roleInClub)}" placeholder="যেমন: সভাপতি, ক্যাশিয়ার, সদস্য"></label><button type="button" class="btn-secondary" id="saveRole">পদবি সেভ করুন</button></div>` : ''}
         ${me.isAdmin && !m.isAdmin ? `<div class="row-actions">${m.blocked ? '<button type="button" class="btn-secondary" id="unblockMember">ব্লক খুলুন</button>' : '<button type="button" class="btn-danger" id="blockMember">ব্লক করুন</button>'}<button type="button" class="btn-danger" id="removeMember">সদস্য সরিয়ে দিন</button></div>` : ''}
       </div>`;
     document.getElementById('backToMembers').addEventListener('click', () => showView('members'));
@@ -488,6 +489,15 @@ async function openMember(id) {
         pf.textContent = r.following ? 'Following ✓' : 'Follow +';
         const fc = el.querySelector('[data-pf-count]');
         if (fc) fc.textContent = toBn(r.followersCount);
+      } catch (ex) { toast(ex.message); }
+    });
+    const sr = document.getElementById('saveRole');
+    if (sr) sr.addEventListener('click', async () => {
+      const role = document.getElementById('roleInput').value.trim() || 'সদস্য';
+      try {
+        await api('/admin/members/' + id + '/role', { method: 'POST', body: { roleInClub: role } });
+        toast('পদবি সেভ হয়েছে ✓');
+        openMember(id);
       } catch (ex) { toast(ex.message); }
     });
     const tv = document.getElementById('toggleVerified');
@@ -714,7 +724,6 @@ async function renderProfile() {
         <label>নাম<input id="pfName" value="${esc(me.name)}" required></label>
         <label>বায়ো (ছোট পরিচিতি)<input id="pfBio" maxlength="160" value="${esc(me.bio || '')}" placeholder="নিজের সম্পর্কে এক লাইন"></label>
         <label>ঠিকানা<input id="pfAddress" value="${esc(me.address)}"></label>
-        <label>ক্লাবে ভূমিকা<input id="pfRole" value="${esc(me.roleInClub)}"></label>
         <label>মোবাইল (বদলানো যাবে না)<input value="${esc(toBn(me.mobile))}" disabled></label>
         <p class="form-error" id="pfError"></p>
         <button class="btn-primary" type="submit">সংরক্ষণ করুন</button>
@@ -732,7 +741,7 @@ async function renderProfile() {
   document.getElementById('profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      const r = await api('/me', { method: 'PUT', body: { name: document.getElementById('pfName').value.trim(), bio: document.getElementById('pfBio').value.trim(), address: document.getElementById('pfAddress').value.trim(), roleInClub: document.getElementById('pfRole').value.trim(), photoData: profPhotoData } });
+      const r = await api('/me', { method: 'PUT', body: { name: document.getElementById('pfName').value.trim(), bio: document.getElementById('pfBio').value.trim(), address: document.getElementById('pfAddress').value.trim(), photoData: profPhotoData } });
       me = r.user;
       toast('প্রোফাইল সংরক্ষিত হয়েছে ✓');
       renderProfile();

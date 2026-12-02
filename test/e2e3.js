@@ -74,6 +74,22 @@ async function waitUp() {
 
     r = await call('POST', '/api/admin/showcase/nope/vip', { token: adminToken, body: { vip: true } });
     check('toggle missing member 404', r.status === 404);
+
+    // --- Role (ভূমিকা) permissions: only the admin assigns roles ---
+    r = await call('POST', '/api/register', { body: { name: 'সদস্য বি', mobile: '01722222222', password: 'secret1', address: 'পাওনান', roleInClub: 'সভাপতি' } });
+    const member2Token = r.data.token; const member2Id = r.data.user && r.data.user.id;
+    check('second member registered', !!member2Token && !!member2Id);
+    r = await call('GET', '/api/members/' + member2Id, { token: adminToken });
+    check('registration role forced to সদস্য', r.data.member && r.data.member.roleInClub === 'সদস্য');
+    r = await call('PUT', '/api/me', { token: member2Token, body: { roleInClub: 'সভাপতি' } });
+    r = await call('GET', '/api/members/' + member2Id, { token: adminToken });
+    check('member self-update cannot change own role', r.data.member && r.data.member.roleInClub === 'সদস্য');
+    r = await call('POST', '/api/admin/members/' + member2Id + '/role', { token: member2Token, body: { roleInClub: 'ক্যাশিয়ার' } });
+    check('member cannot use admin role endpoint (403)', r.status === 403);
+    r = await call('POST', '/api/admin/members/' + member2Id + '/role', { token: adminToken, body: { roleInClub: 'ক্যাশিয়ার' } });
+    check('admin sets member role', r.status === 200 && r.data.roleInClub === 'ক্যাশিয়ার');
+    r = await call('GET', '/api/members/' + member2Id, { token: adminToken });
+    check('new role reflected', r.data.member && r.data.member.roleInClub === 'ক্যাশিয়ার');
   } finally {
     srv.kill();
   }

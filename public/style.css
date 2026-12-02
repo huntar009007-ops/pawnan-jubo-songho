@@ -279,3 +279,8 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .vip-badge{background:linear-gradient(90deg,#b8860b,#f5d329);color:#231a00;font-weight:800;font-size:.68rem;padding:2px 8px;border-radius:999px;vertical-align:middle}
 .check-row{display:flex;align-items:center;gap:8px;font-weight:600}
 .check-row input{width:auto}
+
+/* ---------- admin role editor ---------- */
+.role-edit{display:flex;gap:8px;align-items:flex-end;margin-top:14px;text-align:left}
+.role-edit label{flex:1;font-weight:600;font-size:.9rem}
+.role-edit input{width:100%;margin-top:5px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}

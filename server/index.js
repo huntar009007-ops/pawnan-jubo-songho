@@ -108,7 +108,7 @@ function validPhoto(p) {
 
 /* ------------------------------------------------------------------ auth */
 app.post('/api/register', wrap(async (req, res) => {
-  const { name, mobile, password, address = '', roleInClub = 'সদস্য', photoData = '', bio = '' } = req.body || {};
+  const { name, mobile, password, address = '', photoData = '', bio = '' } = req.body || {};
   if (!name || !mobile || !password) return fail(res, 400, 'Name, mobile and password are required', 'নাম, মোবাইল ও পাসওয়ার্ড লাগবে');
   if (String(password).length < 6) return fail(res, 400, 'Password must be at least 6 characters', 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে');
   if (!/^01[3-9]\d{8}$/.test(String(mobile))) return fail(res, 400, 'Enter a valid Bangladeshi mobile number', 'সঠিক বাংলাদেশি মোবাইল নম্বর দিন');
@@ -119,7 +119,7 @@ app.post('/api/register', wrap(async (req, res) => {
   const salt = sec.makeSalt();
   const id = sec.uid('mem_');
   await db.q('INSERT INTO members (id, name, mobile, pass_salt, pass_hash, address, role_in_club, photo_data, bio, last_login_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [id, String(name).trim(), mobile, salt, sec.hashSecret(password, salt), String(address || ''), String(roleInClub || 'সদস্য'), photoData || '', String(bio || ''), now(), now()]);
+    [id, String(name).trim(), mobile, salt, sec.hashSecret(password, salt), String(address || ''), 'সদস্য', photoData || '', String(bio || ''), now(), now()]);
   await logActivity(id, 'register');
   await logActivity(id, 'login');
   const m = await db.one('SELECT * FROM members WHERE id = ?', [id]);
@@ -158,7 +158,7 @@ app.post('/api/profile', requireAuth, wrap(async (req, res) => {
   if (bio.length > 160) return fail(res, 400, 'Bio is too long (max 160 characters)', 'বায়ো অনেক বড় (সর্বোচ্চ ১৬০ অক্ষর)');
   await db.q('UPDATE members SET name = ?, address = ?, role_in_club = ?, photo_data = ?, bio = ? WHERE id = ?',
     [String(b.name || req.user.name).trim(), b.address !== undefined ? String(b.address) : req.user.address,
-     b.roleInClub !== undefined ? String(b.roleInClub) : req.user.role_in_club, photo || '', bio, req.user.id]);
+     (isAdminMember(req.user) && b.roleInClub !== undefined) ? String(b.roleInClub) : req.user.role_in_club, photo || '', bio, req.user.id]);
   if (b.newPassword) {
     if (!sec.verifySecret(b.currentPassword || '', req.user.pass_salt, req.user.pass_hash))
       return fail(res, 401, 'Current password is wrong', 'বর্তমান পাসওয়ার্ড ভুল');
@@ -178,7 +178,7 @@ app.put('/api/me', requireAuth, wrap(async (req, res) => {
   if (bio.length > 160) return fail(res, 400, 'Bio is too long (max 160 characters)', 'বায়ো অনেক বড় (সর্বোচ্চ ১৬০ অক্ষর)');
   await db.q('UPDATE members SET name = ?, address = ?, role_in_club = ?, photo_data = ?, bio = ? WHERE id = ?',
     [String(b.name || req.user.name).trim(), b.address !== undefined ? String(b.address) : req.user.address,
-     b.roleInClub !== undefined ? String(b.roleInClub) : req.user.role_in_club, photo || '', bio, req.user.id]);
+     (isAdminMember(req.user) && b.roleInClub !== undefined) ? String(b.roleInClub) : req.user.role_in_club, photo || '', bio, req.user.id]);
   ok(res, { user: publicMember(await db.one('SELECT * FROM members WHERE id = ?', [req.user.id]), { withMobile: true }) });
 }));
 
@@ -433,6 +433,16 @@ app.post('/api/admin/showcase/:id/vip', requireAuth, requireAdmin, wrap(async (r
 app.delete('/api/admin/showcase/:id', requireAuth, requireAdmin, wrap(async (req, res) => {
   await db.q('DELETE FROM showcase_members WHERE id = ?', [req.params.id]);
   ok(res, {});
+}));
+
+/* Admin only: set a member's role (ভূমিকা/পদবি) — only the admin assigns roles. */
+app.post('/api/admin/members/:id/role', requireAuth, requireAdmin, wrap(async (req, res) => {
+  const m = await db.one('SELECT * FROM members WHERE id = ?', [req.params.id]);
+  if (!m) return fail(res, 404, 'Member not found', 'সদস্য পাওয়া যায়নি');
+  const role = String((req.body || {}).roleInClub || '').trim() || 'সদস্য';
+  if (role.length > 60) return fail(res, 400, 'Role is too long', 'পদবি অনেক বড়');
+  await db.q('UPDATE members SET role_in_club = ? WHERE id = ?', [role, m.id]);
+  ok(res, { roleInClub: role });
 }));
 
 /* Admin only: block a member — they can no longer log in or use the app
