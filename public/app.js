@@ -404,7 +404,7 @@ function drawMembers(q) {
       <span class="mcard-av">${m.photoData ? `<img src="${m.photoData}" alt="">` : `<span class="mcard-ini">${esc(String(m.name || '?').trim().charAt(0))}</span>`}</span>
       <span class="mcard-name">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</span>
       <span class="mcard-bio">${esc(m.roleInClub)} · পাওনান যুব সংঘ</span>
-      <span class="mcard-stats"><span><b>পদবি</b>${esc(m.roleInClub)}</span><span><b>এলাকা</b>${esc(m.address)}</span></span>
+      <span class="mcard-stats"><span><b>পদবি</b>${esc(m.roleInClub)}</span></span>
     </button>`).join('');
   list.innerHTML = `<p class="muted">মোট ${toBn(rows.length)} জন সদস্য</p>` + (cards ? `<div class="member-grid">${cards}</div>` : '<p class="muted">কেউ পাওয়া যায়নি।</p>');
   list.querySelectorAll('[data-member]').forEach((b) => b.addEventListener('click', () => openMember(b.dataset.member)));
