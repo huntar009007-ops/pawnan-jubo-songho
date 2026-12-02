@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: pawnan-jubo-songho
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        sync: false # paste the Neon Postgres connection string in the Render dashboard
+      - key: ADMIN_MOBILE
+        sync: false # the owner's club-admin mobile number (his existing club app admin login)
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production

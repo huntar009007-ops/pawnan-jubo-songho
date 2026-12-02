@@ -1,0 +1,562 @@
+'use strict';
+/* পাওনান যুব সংঘ — member app frontend (vanilla JS, same pattern as NASIBA). */
+
+const GALLERY = [
+  { src: 'gallery-1.jpg', cap: 'দলীয় ছবি — রাতের ম্যাচে আমাদের দল' },
+  { src: 'gallery-2.jpg', cap: 'জয়ের উদ্‌যাপনে সবাই একসাথে' },
+  { src: 'gallery-3.jpg', cap: 'চ্যাম্পিয়ন ট্রফি হাতে' },
+  { src: 'gallery-4.jpg', cap: 'ট্রফি আর মেডেল নিয়ে বিজয়ীরা' },
+  { src: 'gallery-5.jpg', cap: 'পাওনান প্রিমিয়ার লিগের খেলোয়াড়েরা' },
+  { src: 'gallery-6.jpg', cap: 'ম্যাচ শুরুর আগে মাঠে দুই দল' },
+  { src: 'gallery-7.jpg', cap: 'মাঠে আমাদের ফুটবল দল' },
+];
+
+const BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+const toBn = (n) => String(n).replace(/[0-9]/g, (d) => BN[+d]);
+const fmtDate = (ms) => {
+  if (!ms) return '—';
+  const d = new Date(Number(ms));
+  return toBn(d.toLocaleDateString('en-GB')) + ', ' + toBn(d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+};
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let token = localStorage.getItem('pjs_token') || '';
+let me = null;
+let currentView = 'home';
+
+async function api(path, opts = {}) {
+  const res = await fetch('/api' + path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(opts.headers || {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data.error && (data.error.bn || data.error.en)) || 'কিছু সমস্যা হয়েছে');
+  return data;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 2600);
+}
+
+function avatarHtml(photoData, name, xl = false) {
+  if (photoData) return `<img class="avatar${xl ? ' xl' : ''}" src="${photoData}" alt="">`;
+  const initial = esc((name || '?').trim().charAt(0) || '?');
+  return `<span class="avatar-fallback${xl ? ' xl' : ''}">${initial}</span>`;
+}
+
+/* ------------------------------------------------------------ photo picker */
+function readPhoto(input, cb) {
+  const file = input.files && input.files[0];
+  if (!file) return cb('');
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    const max = 512;
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    cb(canvas.toDataURL('image/jpeg', 0.85));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); cb(''); };
+  img.src = url;
+}
+
+/* ---------------------------------------------------------------- gallery */
+function galleryHtml() {
+  return `<div class="gallery">${GALLERY.map((g, i) => `
+    <button class="g-item" type="button" data-lb="${i}">
+      <img src="${g.src}" alt="${esc(g.cap)}" loading="lazy">
+      <span class="g-cap">${esc(g.cap)}</span>
+    </button>`).join('')}</div>`;
+}
+function bindGallery(scope) {
+  scope.querySelectorAll('[data-lb]').forEach((b) => b.addEventListener('click', () => openLb(+b.dataset.lb)));
+}
+let lbIndex = 0;
+function renderLb() {
+  const g = GALLERY[lbIndex];
+  document.getElementById('lbImg').src = g.src;
+  document.getElementById('lbTitle').textContent = g.cap;
+  document.getElementById('lbCount').textContent = toBn(lbIndex + 1) + ' / ' + toBn(GALLERY.length);
+  document.getElementById('lbPrev').disabled = lbIndex === 0;
+  document.getElementById('lbNext').disabled = lbIndex === GALLERY.length - 1;
+}
+function openLb(i) {
+  lbIndex = i;
+  renderLb();
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLb() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('lbClose').addEventListener('click', closeLb);
+document.getElementById('lbPrev').addEventListener('click', () => { if (lbIndex > 0) { lbIndex--; renderLb(); } });
+document.getElementById('lbNext').addEventListener('click', () => { if (lbIndex < GALLERY.length - 1) { lbIndex++; renderLb(); } });
+document.getElementById('lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox') closeLb(); });
+
+/* ------------------------------------------------------------------- auth */
+const landingEl = document.getElementById('landing');
+const appEl = document.getElementById('app');
+document.getElementById('landingGallery').innerHTML = galleryHtml();
+bindGallery(landingEl);
+
+const tabLogin = document.getElementById('tabLogin');
+const tabRegister = document.getElementById('tabRegister');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+function showTab(reg) {
+  tabLogin.classList.toggle('active', !reg);
+  tabRegister.classList.toggle('active', reg);
+  loginForm.classList.toggle('hidden', reg);
+  registerForm.classList.toggle('hidden', !reg);
+}
+tabLogin.addEventListener('click', () => showTab(false));
+tabRegister.addEventListener('click', () => showTab(true));
+
+let regPhotoData = '';
+document.getElementById('regPhoto').addEventListener('change', (e) => {
+  readPhoto(e.target, (d) => {
+    regPhotoData = d;
+    const p = document.getElementById('regPhotoPreview');
+    if (d) { p.src = d; p.classList.remove('hidden'); } else p.classList.add('hidden');
+  });
+});
+
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('loginError');
+  err.textContent = '';
+  try {
+    const r = await api('/login', { method: 'POST', body: { mobile: document.getElementById('loginMobile').value.trim(), password: document.getElementById('loginPassword').value } });
+    token = r.token; me = r.user;
+    localStorage.setItem('pjs_token', token);
+    enterApp();
+  } catch (ex) { err.textContent = ex.message; }
+});
+
+registerForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('registerError');
+  err.textContent = '';
+  try {
+    const r = await api('/register', {
+      method: 'POST',
+      body: {
+        name: document.getElementById('regName').value.trim(),
+        mobile: document.getElementById('regMobile').value.trim(),
+        address: document.getElementById('regAddress').value.trim(),
+        roleInClub: document.getElementById('regRole').value.trim() || 'সদস্য',
+        password: document.getElementById('regPassword').value,
+        photoData: regPhotoData,
+      },
+    });
+    token = r.token; me = r.user;
+    localStorage.setItem('pjs_token', token);
+    toast('রেজিস্ট্রেশন সম্পন্ন! স্বাগতম 🎉');
+    enterApp();
+  } catch (ex) { err.textContent = ex.message; }
+});
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  try { await api('/logout', { method: 'POST' }); } catch (_) { /* ignore */ }
+  token = ''; me = null;
+  localStorage.removeItem('pjs_token');
+  appEl.classList.add('hidden');
+  landingEl.classList.remove('hidden');
+  window.scrollTo(0, 0);
+});
+
+/* --------------------------------------------------------------- app shell */
+const NAV = [
+  { id: 'home', label: 'হোম', icon: '🏠' },
+  { id: 'members', label: 'সদস্য', icon: '👥' },
+  { id: 'notices', label: 'নোটিশ', icon: '📢' },
+  { id: 'chat', label: 'চ্যাট', icon: '💬' },
+  { id: 'gallery', label: 'গ্যালারি', icon: '🖼️' },
+  { id: 'invite', label: 'আমন্ত্রণ', icon: '✉️' },
+  { id: 'fund', label: 'ফান্ড', icon: '💰' },
+  { id: 'activity', label: 'আসা-যাওয়া', icon: '🕐', admin: true },
+  { id: 'profile', label: 'প্রোফাইল', icon: '👤' },
+];
+function buildNav() {
+  const nav = document.getElementById('bottomNav');
+  nav.innerHTML = NAV.filter((n) => !n.admin || (me && me.isAdmin)).map((n) =>
+    `<button type="button" class="nav-btn${currentView === n.id ? ' active' : ''}" data-nav="${n.id}"><span class="ic">${n.icon}</span>${n.label}</button>`).join('');
+  nav.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav)));
+}
+function showView(id) {
+  currentView = id;
+  document.querySelectorAll('#appMain .view').forEach((v) => v.classList.add('hidden'));
+  document.getElementById('view-' + id).classList.remove('hidden');
+  buildNav();
+  ({ home: renderHome, members: renderMembers, notices: renderNotices, chat: renderChat, gallery: renderGalleryView, invite: renderInvite, fund: renderFund, profile: renderProfile, activity: renderActivity }[id] || (() => {}))();
+  window.scrollTo(0, 0);
+}
+function enterApp() {
+  landingEl.classList.add('hidden');
+  appEl.classList.remove('hidden');
+  showView('home');
+}
+
+/* ------------------------------------------------------------------- home */
+async function renderHome() {
+  const el = document.getElementById('view-home');
+  let count = '';
+  try { const r = await api('/members'); count = toBn(r.members.length); } catch (_) { /* ignore */ }
+  el.innerHTML = `
+    <div class="hero-photo" style="border-radius:16px;box-shadow:var(--shadow)"><img src="hero.jpg" alt="পাওনান যুব সংঘের দল"></div>
+    <p class="muted" style="text-align:center;margin:10px 0 16px">স্বাগতম, <strong>${esc(me.name)}</strong>${me.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''} · মোট সদস্য: ${count} জন</p>
+    <article class="notice">
+      <div class="notice-banner">
+        <div class="notice-date"><div class="d">১৬</div><div class="m">ডিসেম্বর</div></div>
+        <div><h3>পাওনান প্রিমিয়ার লিগ (PPL)</h3><p>ডে-নাইট ক্রিকেট টুর্নামেন্ট</p></div>
+      </div>
+      <div class="notice-body">
+        <p>পাওনান যুব সংঘের আয়োজনে <strong>পাওনান প্রিমিয়ার লিগ (PPL)</strong> ডে-নাইট ক্রিকেট টুর্নামেন্ট — স্থান: পাওনান, হাটিপাড়া, বংখুরী, মানিকগঞ্জ সদর।</p>
+        <div class="invite-banner">সবাই আমন্ত্রিত — মাঠে দেখা হবে!</div>
+      </div>
+    </article>
+    <div class="about" style="margin-top:14px">
+      <h3 class="about-motto">খেলা, সেবা আর মানবিকতা — এই আমাদের অঙ্গীকার</h3>
+      <p>মাঠে ক্রিকেট আর ফুটবল, মাঠের বাইরে মানুষের পাশে — খাদ্য সহায়তা আর রক্তদানসহ এলাকার সব ভালো কাজে পাওনান যুব সংঘ।</p>
+    </div>`;
+}
+
+/* ---------------------------------------------------------------- members */
+let allMembers = [];
+async function renderMembers() {
+  const el = document.getElementById('view-members');
+  el.innerHTML = `<h2 class="view-title">সদস্য তালিকা</h2><input class="search-input" id="memberSearch" placeholder="নাম, এলাকা বা ভূমিকা দিয়ে খুঁজুন…"><div id="memberList"><p class="muted">লোড হচ্ছে…</p></div>`;
+  try {
+    const r = await api('/members');
+    allMembers = r.members;
+    drawMembers('');
+    document.getElementById('memberSearch').addEventListener('input', (e) => drawMembers(e.target.value));
+  } catch (ex) { el.insertAdjacentHTML('beforeend', `<p class="form-error">${esc(ex.message)}</p>`); }
+}
+function drawMembers(q) {
+  const list = document.getElementById('memberList');
+  const s = String(q || '').toLowerCase();
+  const rows = allMembers.filter((m) => !s || (m.name + ' ' + m.address + ' ' + m.roleInClub).toLowerCase().includes(s));
+  list.innerHTML = `<p class="muted">মোট ${toBn(rows.length)} জন সদস্য</p>` + (rows.map((m) => `
+    <button type="button" class="member-row" data-member="${m.id}">
+      ${avatarHtml(m.photoData, m.name)}
+      <span class="m-info"><span class="m-name">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}</span><br><span class="m-sub">${esc(m.roleInClub)} · ${esc(m.address)}</span></span>
+      <span aria-hidden="true">›</span>
+    </button>`).join('') || '<p class="muted">কেউ পাওয়া যায়নি।</p>');
+  list.querySelectorAll('[data-member]').forEach((b) => b.addEventListener('click', () => openMember(b.dataset.member)));
+}
+async function openMember(id) {
+  const el = document.getElementById('view-member');
+  document.querySelectorAll('#appMain .view').forEach((v) => v.classList.add('hidden'));
+  el.classList.remove('hidden');
+  el.innerHTML = '<p class="muted">লোড হচ্ছে…</p>';
+  window.scrollTo(0, 0);
+  try {
+    const r = await api('/members/' + id);
+    const m = r.member;
+    el.innerHTML = `
+      <button type="button" class="small-btn" id="backToMembers">← সদস্য তালিকায় ফিরুন</button>
+      <div class="card profile-head" style="margin-top:12px">
+        ${avatarHtml(m.photoData, m.name, true)}
+        <h3 style="font-size:1.3rem">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}</h3>
+        <div class="kv">
+          <span class="k">ভূমিকা</span><span class="v">${esc(m.roleInClub)}</span>
+          <span class="k">ঠিকানা</span><span class="v">${esc(m.address) || '—'}</span>
+          <span class="k">মোবাইল</span><span class="v"><a href="tel:${esc(m.mobile)}">${esc(toBn(m.mobile))}</a></span>
+          <span class="k">যোগদান</span><span class="v">${fmtDate(m.joinedAt)}</span>
+        </div>
+        ${me.isAdmin && !m.isAdmin ? '<div class="row-actions"><button type="button" class="btn-danger" id="removeMember">সদস্য সরিয়ে দিন</button></div>' : ''}
+      </div>`;
+    document.getElementById('backToMembers').addEventListener('click', () => showView('members'));
+    const rm = document.getElementById('removeMember');
+    if (rm) rm.addEventListener('click', async () => {
+      if (!confirm(m.name + '-কে সদস্য তালিকা থেকে সরিয়ে দেবেন?')) return;
+      try { await api('/admin/members/' + id, { method: 'DELETE' }); toast('সদস্য সরানো হয়েছে'); showView('members'); }
+      catch (ex) { toast(ex.message); }
+    });
+  } catch (ex) { el.innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
+}
+
+/* ---------------------------------------------------------------- notices */
+async function renderNotices() {
+  const el = document.getElementById('view-notices');
+  el.innerHTML = `<h2 class="view-title">নোটিশ বোর্ড</h2>
+    ${me.isAdmin ? `<div class="card"><h3>নতুন নোটিশ দিন</h3>
+      <form class="inline-form" id="noticeForm">
+        <label>শিরোনাম<input id="ntTitle" required></label>
+        <label>লেখা<textarea id="ntBody" rows="3" required></textarea></label>
+        <div class="photo-row"><img id="ntPhotoPreview" class="avatar-preview hidden" alt=""><label class="btn-secondary file-btn">ছবি যোগ করুন (ঐচ্ছিক)<input id="ntPhoto" type="file" accept="image/*" hidden></label></div>
+        <p class="form-error" id="ntError"></p>
+        <button class="btn-primary" type="submit">নোটিশ প্রকাশ করুন</button>
+      </form></div>` : ''}
+    <div id="noticeList"><p class="muted">লোড হচ্ছে…</p></div>`;
+  let ntPhotoData = '';
+  if (me.isAdmin) {
+    document.getElementById('ntPhoto').addEventListener('change', (e) => readPhoto(e.target, (d) => {
+      ntPhotoData = d;
+      const p = document.getElementById('ntPhotoPreview');
+      if (d) { p.src = d; p.classList.remove('hidden'); } else p.classList.add('hidden');
+    }));
+    document.getElementById('noticeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('/notices', { method: 'POST', body: { title: document.getElementById('ntTitle').value.trim(), body: document.getElementById('ntBody').value.trim(), photoData: ntPhotoData } });
+        toast('নোটিশ প্রকাশ হয়েছে');
+        renderNotices();
+      } catch (ex) { document.getElementById('ntError').textContent = ex.message; }
+    });
+  }
+  try {
+    const r = await api('/notices');
+    const list = document.getElementById('noticeList');
+    list.innerHTML = r.notices.map((n) => `
+      <div class="card notice-item">
+        <h3>${esc(n.title)}</h3>
+        <p class="n-meta">${esc(n.authorName)} · ${fmtDate(n.createdAt)}</p>
+        <p style="white-space:pre-wrap">${esc(n.body)}</p>
+        ${n.photoData ? `<img class="n-photo" src="${n.photoData}" alt="">` : ''}
+        ${me.isAdmin ? `<div class="row-actions"><button type="button" class="btn-danger" data-del-notice="${n.id}">মুছে দিন</button></div>` : ''}
+      </div>`).join('') || '<p class="muted">এখনো কোনো নোটিশ নেই।</p>';
+    list.querySelectorAll('[data-del-notice]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('এই নোটিশটি মুছে দেবেন?')) return;
+      try { await api('/notices/' + b.dataset.delNotice, { method: 'DELETE' }); renderNotices(); } catch (ex) { toast(ex.message); }
+    }));
+  } catch (ex) { document.getElementById('noticeList').innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
+}
+
+/* ------------------------------------------------------------------- chat */
+async function renderChat() {
+  const el = document.getElementById('view-chat');
+  el.innerHTML = `<h2 class="view-title">গ্রুপ চ্যাট</h2>
+    <div class="chat-list" id="chatList"><p class="muted">লোড হচ্ছে…</p></div>
+    <form class="chat-form" id="chatForm">
+      <textarea id="chatText" rows="2" placeholder="মেসেজ লিখুন…" required></textarea>
+      <button type="submit">পাঠান</button>
+    </form>`;
+  document.getElementById('chatForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ta = document.getElementById('chatText');
+    const text = ta.value.trim();
+    if (!text) return;
+    try { await api('/chat', { method: 'POST', body: { text } }); ta.value = ''; loadChat(); }
+    catch (ex) { toast(ex.message); }
+  });
+  loadChat();
+}
+async function loadChat() {
+  const list = document.getElementById('chatList');
+  if (!list) return;
+  try {
+    const r = await api('/chat');
+    list.innerHTML = r.messages.map((m) => `
+      <div class="chat-msg">
+        ${avatarHtml(m.authorPhoto, m.authorName)}
+        <div class="chat-bubble">
+          <div class="c-head"><strong>${esc(m.authorName)}</strong> · ${fmtDate(m.createdAt)} ${m.canDelete ? `<button type="button" class="chat-del" data-del-msg="${m.id}">মুছুন</button>` : ''}</div>
+          <p>${esc(m.text)}</p>
+        </div>
+      </div>`).join('') || '<p class="muted">এখনো কোনো মেসেজ নেই — প্রথম মেসেজটা আপনিই পাঠান!</p>';
+    list.querySelectorAll('[data-del-msg]').forEach((b) => b.addEventListener('click', async () => {
+      try { await api('/chat/' + b.dataset.delMsg, { method: 'DELETE' }); loadChat(); } catch (ex) { toast(ex.message); }
+    }));
+    window.scrollTo(0, document.body.scrollHeight);
+  } catch (ex) { list.innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
+}
+
+/* ---------------------------------------------------------------- gallery */
+function renderGalleryView() {
+  const el = document.getElementById('view-gallery');
+  el.innerHTML = `<h2 class="view-title">ছবির গ্যালারি</h2>` + galleryHtml();
+  bindGallery(el);
+}
+
+/* ----------------------------------------------------------------- invite */
+function inviteMessage(name) {
+  const url = location.origin + '/';
+  return `আসসালামু আলাইকুম ${name}! আমি ${me.name}, পাওনান যুব সংঘের পক্ষ থেকে তোমাকে আমাদের ক্লাবের অ্যাপে আমন্ত্রণ জানাচ্ছি। ক্রিকেট, ফুটবল আর এলাকার মানুষের পাশে থাকার আমাদের সংগঠন — পাওনান যুব সংঘ। এই লিংকে গিয়ে রেজিস্ট্রেশন করো: ${url} — রেজিস্ট্রেশন করলেই সদস্য তালিকা, নোটিশ বোর্ড আর গ্রুপ চ্যাট দেখতে পারবে। ধন্যবাদ!`;
+}
+async function renderInvite() {
+  const el = document.getElementById('view-invite');
+  el.innerHTML = `<h2 class="view-title">বন্ধুকে আমন্ত্রণ</h2>
+    <div class="card"><h3>নতুন আমন্ত্রণ</h3>
+      <form class="inline-form" id="inviteForm">
+        <label>বন্ধুর নাম<input id="invName" required></label>
+        <label>বন্ধুর মোবাইল নম্বর<input id="invMobile" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" required></label>
+        <p class="form-error" id="invError"></p>
+        <button class="btn-primary" type="submit">আমন্ত্রণ যোগ করুন</button>
+      </form>
+      <div id="inviteMsgBox" class="hidden" style="margin-top:14px">
+        <label style="font-weight:600">আমন্ত্রণের মেসেজ (কপি করে Messenger/WhatsApp-এ পাঠান)</label>
+        <textarea id="inviteMsg" rows="5" readonly style="width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);border-radius:12px"></textarea>
+        <div class="row-actions">
+          <button type="button" class="btn-secondary" id="copyMsg">মেসেজ কপি করুন</button>
+          <button type="button" class="btn-secondary" id="copyLink">শুধু লিংক কপি করুন</button>
+        </div>
+      </div>
+    </div>
+    <div id="inviteList"><p class="muted">লোড হচ্ছে…</p></div>`;
+  document.getElementById('inviteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('invName').value.trim();
+    const mobile = document.getElementById('invMobile').value.trim();
+    try {
+      await api('/invites', { method: 'POST', body: { name, mobile } });
+      const box = document.getElementById('inviteMsgBox');
+      box.classList.remove('hidden');
+      document.getElementById('inviteMsg').value = inviteMessage(name);
+      toast('আমন্ত্রণ যোগ হয়েছে');
+      loadInvites();
+    } catch (ex) { document.getElementById('invError').textContent = ex.message; }
+  });
+  document.getElementById('copyMsg').addEventListener('click', () => copyText(document.getElementById('inviteMsg').value));
+  document.getElementById('copyLink').addEventListener('click', () => copyText(location.origin + '/'));
+  loadInvites();
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('কপি হয়েছে ✓'); }
+  catch (_) { toast('কপি হয়নি — হাতে কপি করুন'); }
+}
+async function loadInvites() {
+  const list = document.getElementById('inviteList');
+  if (!list) return;
+  try {
+    const r = await api('/invites');
+    list.innerHTML = '<h3 style="margin:6px 0 10px">আমন্ত্রণের তালিকা</h3>' + (r.invites.map((i) => `
+      <div class="card invite-row">
+        <div><strong>${esc(i.name)}</strong><br><span class="muted">${esc(toBn(i.mobile))} · আমন্ত্রণ: ${esc(i.inviterName)}</span></div>
+        ${i.joined ? '<span class="joined-badge">যোগ দিয়েছেন ✓</span>' : '<span class="waiting-badge">অপেক্ষায়</span>'}
+      </div>`).join('') || '<p class="muted">এখনো কাউকে আমন্ত্রণ পাঠানো হয়নি।</p>');
+  } catch (ex) { list.innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
+}
+
+/* ------------------------------------------------------------------- fund */
+async function renderFund() {
+  const el = document.getElementById('view-fund');
+  el.innerHTML = `<h2 class="view-title">ফান্ডের হিসাব</h2>
+    <div id="fundTotal"></div>
+    ${me.isAdmin ? `<div class="card"><h3>নতুন এন্ট্রি যোগ করুন</h3>
+      <form class="inline-form" id="fundForm">
+        <label>সদস্যের নাম<input id="fdName" required></label>
+        <label>পরিমাণ (টাকা)<input id="fdAmount" type="number" min="1" required></label>
+        <label>তারিখ<input id="fdDate" type="date" required></label>
+        <label>নোট (ঐচ্ছিক)<input id="fdNote" placeholder="যেমন: মাসিক চাঁদা"></label>
+        <p class="form-error" id="fdError"></p>
+        <button class="btn-primary" type="submit">যোগ করুন</button>
+      </form></div>` : ''}
+    <div id="fundList"><p class="muted">লোড হচ্ছে…</p></div>`;
+  if (me.isAdmin) {
+    document.getElementById('fdDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('fundForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('/fund', { method: 'POST', body: { memberName: document.getElementById('fdName').value.trim(), amountTaka: Number(document.getElementById('fdAmount').value), entryDate: new Date(document.getElementById('fdDate').value).getTime(), note: document.getElementById('fdNote').value.trim() } });
+        toast('ফান্ড এন্ট্রি যোগ হয়েছে');
+        renderFund();
+      } catch (ex) { document.getElementById('fdError').textContent = ex.message; }
+    });
+  }
+  try {
+    const r = await api('/fund');
+    document.getElementById('fundTotal').innerHTML = `<div class="fund-total">মোট সংগ্রহ<br><span class="amt">৳ ${toBn(r.totalTaka.toLocaleString('en-IN'))}</span></div>`;
+    const list = document.getElementById('fundList');
+    list.innerHTML = r.entries.map((f) => `
+      <div class="card fund-row">
+        <div><strong>${esc(f.memberName)}</strong><br><span class="muted">${fmtDate(f.entryDate)}${f.note ? ' · ' + esc(f.note) : ''}</span></div>
+        <div><span class="amt">৳ ${toBn(f.amountTaka.toLocaleString('en-IN'))}</span>
+        ${me.isAdmin ? `<br><button type="button" class="chat-del" data-del-fund="${f.id}">মুছুন</button>` : ''}</div>
+      </div>`).join('') || '<p class="muted">এখনো কোনো এন্ট্রি নেই।</p>';
+    list.querySelectorAll('[data-del-fund]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('এই এন্ট্রিটি মুছে দেবেন?')) return;
+      try { await api('/fund/' + b.dataset.delFund, { method: 'DELETE' }); renderFund(); } catch (ex) { toast(ex.message); }
+    }));
+  } catch (ex) { document.getElementById('fundList').innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
+}
+
+/* ---------------------------------------------------------------- profile */
+let profPhotoData = null;
+async function renderProfile() {
+  const el = document.getElementById('view-profile');
+  profPhotoData = me.photoData || '';
+  el.innerHTML = `<h2 class="view-title">আমার প্রোফাইল</h2>
+    <div class="card">
+      <form class="inline-form" id="profileForm">
+        <div class="photo-row" style="justify-content:center">
+          ${avatarHtml(me.photoData, me.name, true)}
+        </div>
+        <div class="photo-row" style="justify-content:center">
+          <label class="btn-secondary file-btn">ছবি বদলান<input id="profPhoto" type="file" accept="image/*" hidden></label>
+        </div>
+        <label>নাম<input id="pfName" value="${esc(me.name)}" required></label>
+        <label>ঠিকানা<input id="pfAddress" value="${esc(me.address)}"></label>
+        <label>ক্লাবে ভূমিকা<input id="pfRole" value="${esc(me.roleInClub)}"></label>
+        <label>মোবাইল (বদলানো যাবে না)<input value="${esc(toBn(me.mobile))}" disabled></label>
+        <p class="form-error" id="pfError"></p>
+        <button class="btn-primary" type="submit">সংরক্ষণ করুন</button>
+      </form>
+    </div>
+    <div class="card"><h3>পাসওয়ার্ড বদলান</h3>
+      <form class="inline-form" id="passwordForm">
+        <label>বর্তমান পাসওয়ার্ড<input id="pwCurrent" type="password" required></label>
+        <label>নতুন পাসওয়ার্ড<input id="pwNew" type="password" placeholder="অন্তত ৬ অক্ষর" required></label>
+        <p class="form-error" id="pwError"></p>
+        <button class="btn-primary" type="submit">পাসওয়ার্ড বদলান</button>
+      </form>
+    </div>`;
+  document.getElementById('profPhoto').addEventListener('change', (e) => readPhoto(e.target, (d) => { if (d) profPhotoData = d; toast('ছবি বেছে নেওয়া হয়েছে — সংরক্ষণ করুন'); }));
+  document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api('/profile', { method: 'POST', body: { name: document.getElementById('pfName').value.trim(), address: document.getElementById('pfAddress').value.trim(), roleInClub: document.getElementById('pfRole').value.trim(), photoData: profPhotoData } });
+      me = r.user;
+      toast('প্রোফাইল সংরক্ষিত হয়েছে ✓');
+      renderProfile();
+    } catch (ex) { document.getElementById('pfError').textContent = ex.message; }
+  });
+  document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api('/profile', { method: 'POST', body: { currentPassword: document.getElementById('pwCurrent').value, newPassword: document.getElementById('pwNew').value } });
+      toast('পাসওয়ার্ড বদল হয়েছে ✓');
+      e.target.reset();
+    } catch (ex) { document.getElementById('pwError').textContent = ex.message; }
+  });
+}
+
+/* --------------------------------------------------------------- activity */
+async function renderActivity() {
+  const el = document.getElementById('view-activity');
+  el.innerHTML = `<h2 class="view-title">আসা-যাওয়া (শুধু অ্যাডমিন)</h2><div id="activityBox"><p class="muted">লোড হচ্ছে…</p></div>`;
+  try {
+    const r = await api('/admin/activity');
+    const typeBn = { register: 'রেজিস্ট্রেশন', login: 'লগইন', logout: 'লগআউট' };
+    document.getElementById('activityBox').innerHTML = `
+      <div class="card"><h3>সদস্যদের যোগদান ও শেষ লগইন</h3>
+        ${r.members.map((m) => `<div class="activity-item"><strong>${esc(m.name)}</strong>${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}<br><span class="muted">${esc(toBn(m.mobile))} · যোগদান: ${fmtDate(m.joinedAt)} · শেষ লগইন: ${m.lastLoginAt ? fmtDate(m.lastLoginAt) : '—'}</span></div>`).join('')}
+      </div>
+      <div class="card"><h3>সাম্প্রতিক আসা-যাওয়া</h3>
+        ${r.events.map((e) => `<div class="activity-item"><strong>${esc(e.memberName)}</strong> — ${typeBn[e.type] || e.type}<br><span class="muted">${fmtDate(e.createdAt)}</span></div>`).join('') || '<p class="muted">কোনো রেকর্ড নেই।</p>'}
+      </div>`;
+  } catch (ex) { document.getElementById('activityBox').innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
+}
+
+/* ------------------------------------------------------------------- boot */
+(async () => {
+  if (!token) return;
+  try {
+    const r = await api('/me');
+    me = r.user;
+    enterApp();
+  } catch (_) {
+    token = ''; localStorage.removeItem('pjs_token');
+  }
+})();
