@@ -200,10 +200,19 @@ const NAV = [
   { id: 'profile', label: 'প্রোফাইল', icon: '👤' },
 ];
 function buildNav() {
+  const items = NAV.filter((n) => !n.admin || (me && me.isAdmin));
   const nav = document.getElementById('bottomNav');
-  nav.innerHTML = NAV.filter((n) => !n.admin || (me && me.isAdmin)).map((n) =>
+  nav.innerHTML = items.map((n) =>
     `<button type="button" class="nav-btn${currentView === n.id ? ' active' : ''}" data-nav="${n.id}"><span class="ic">${n.icon}</span>${n.label}</button>`).join('');
   nav.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav)));
+  const top = document.getElementById('topNav');
+  if (top) {
+    top.innerHTML = items.map((n) =>
+      `<button type="button" class="tnav-btn${currentView === n.id ? ' active' : ''}" data-nav="${n.id}"><span class="ic">${n.icon}</span>${n.label}</button>`).join('');
+    top.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav)));
+    const act = top.querySelector('.tnav-btn.active');
+    if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
 }
 function showView(id) {
   currentView = id;

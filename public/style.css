@@ -78,10 +78,10 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .auth-tab.active{background:var(--green-800);color:#fff;border-color:var(--green-800)}
 .auth-form label{display:block;font-weight:600;margin:0 0 12px;font-size:.98rem}
 .auth-form input,.auth-form textarea{width:100%;margin-top:5px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text)}
-.btn-primary{display:block;width:100%;padding:13px;border:none;border-radius:12px;background:var(--green-700);color:#fff;font-weight:700;font-size:1.05rem}
-.btn-primary:active{background:var(--green-800)}
-.btn-secondary{padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-weight:600;display:inline-block}
-.btn-danger{padding:8px 14px;border-radius:10px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-weight:600}
+.btn-primary{display:block;width:100%;padding:13px;border:none;border-radius:999px;background:linear-gradient(135deg,var(--green-700),var(--green-800));color:#fff;font-weight:700;font-size:1.05rem;box-shadow:0 8px 20px rgba(22,101,52,.35),inset 0 0 0 1.5px rgba(250,204,21,.55);letter-spacing:.2px;transition:transform .12s ease,box-shadow .12s ease}
+.btn-primary:active{transform:scale(.98);background:linear-gradient(135deg,var(--green-800),var(--green-950))}
+.btn-secondary{padding:10px 18px;border-radius:999px;border:1.5px solid var(--green-700);background:var(--surface);color:var(--green-800);font-weight:700;display:inline-block}
+.btn-danger{padding:8px 16px;border-radius:999px;border:1.5px solid var(--danger);background:transparent;color:var(--danger);font-weight:700}
 .form-error{color:var(--danger);font-weight:600;min-height:1.2em;margin:4px 0 8px}
 .form-note{color:var(--muted);font-size:.92rem;margin:12px 0 0}
 .photo-row{display:flex;align-items:center;gap:12px;margin:0 0 14px;flex-wrap:wrap}
@@ -89,17 +89,17 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .file-btn{cursor:pointer}
 
 /* ---------- App shell ---------- */
-.app-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;background:var(--green-950);color:#fff;padding:10px 16px}
+.app-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,var(--green-950),var(--green-800));color:#fff;padding:10px 16px 12px;border-bottom:3px solid var(--yellow);box-shadow:0 8px 24px rgba(7,39,26,.35)}
 .app-logo{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid var(--yellow)}
 .app-title{flex:1;line-height:1.25}
 .app-title strong{display:block;font-size:1rem;letter-spacing:.02em}
 .app-title span{font-size:.9rem;color:#cfe6d2}
-.btn-logout{background:transparent;border:1px solid rgba(250,204,21,.6);color:var(--yellow-soft);border-radius:10px;padding:8px 14px;font-weight:700}
+.btn-logout{background:rgba(250,204,21,.14);border:1.5px solid var(--yellow);color:var(--yellow-soft);border-radius:999px;padding:8px 16px;font-weight:700}
 #appMain{max-width:860px;margin:0 auto;padding:18px 16px 110px}
-#bottomNav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:2px;background:var(--green-950);border-radius:999px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.35);max-width:96vw;overflow-x:auto}
-.nav-btn{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;background:transparent;border:none;color:#cfe6d2;border-radius:999px;padding:7px 11px;font-size:.72rem;font-weight:600;line-height:1.2}
+#bottomNav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:3px;background:rgba(7,39,26,.92);backdrop-filter:blur(8px);border:1px solid rgba(250,204,21,.35);border-radius:999px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.4);max-width:96vw;overflow-x:auto}
+.nav-btn{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;background:transparent;border:none;color:#cfe6d2;border-radius:999px;padding:7px 11px;font-size:.72rem;font-weight:600;line-height:1.2;transition:all .15s ease}
 .nav-btn .ic{font-size:1.15rem}
-.nav-btn.active{background:var(--yellow);color:#1a2b12}
+.nav-btn.active{background:linear-gradient(135deg,var(--yellow),#eab308);color:#1a2b12;box-shadow:0 4px 14px rgba(250,204,21,.5);transform:translateY(-2px)}
 
 .view h2.view-title{font-size:1.4rem;margin:0 0 14px;font-weight:700}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin:0 0 14px}
@@ -177,3 +177,16 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .sc-role{color:var(--green-700);font-size:.85rem;font-weight:600}
 .sc-admin-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .sc-admin-row .m-info{flex:1}
+
+/* ---------- top nav (unique pill buttons, also at the top) ---------- */
+#topNav{flex-basis:100%;display:flex;gap:8px;overflow-x:auto;padding:8px 2px 2px;scrollbar-width:none}
+#topNav::-webkit-scrollbar{display:none}
+.tnav-btn{flex:none;display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 15px 8px 9px;font-weight:700;font-size:.92rem;color:#eaf5ec;background:rgba(255,255,255,.08);border:1.5px solid rgba(250,204,21,.45);transition:all .15s ease}
+.tnav-btn .ic{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:50%;background:rgba(250,204,21,.18);font-size:1rem}
+.tnav-btn.active{background:linear-gradient(135deg,var(--yellow),#eab308);color:#1a2b12;border-color:var(--yellow);box-shadow:0 6px 18px rgba(250,204,21,.45);transform:translateY(-1px)}
+.tnav-btn.active .ic{background:rgba(26,43,18,.16)}
+.view-title{display:flex;align-items:center;gap:10px}
+.view-title::before{content:"";width:6px;height:26px;border-radius:99px;background:linear-gradient(180deg,var(--yellow),var(--green-700))}
+.member-row{transition:transform .12s ease,box-shadow .12s ease}
+.member-row:active{transform:scale(.99)}
+.small-btn{border-radius:999px !important}
