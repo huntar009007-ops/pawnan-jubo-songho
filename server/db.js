@@ -25,6 +25,7 @@ const SCHEMA = [
     address TEXT DEFAULT '',
     role_in_club TEXT DEFAULT 'সদস্য',
     photo_data TEXT DEFAULT '',
+    blocked INTEGER NOT NULL DEFAULT 0,
     last_login_at INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
   )`,
@@ -87,6 +88,7 @@ async function init() {
     });
     mode = 'pg';
     for (const stmt of SCHEMA) await pool.query(stmt.replace(/ INTEGER/g, ' BIGINT'));
+    await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS blocked BIGINT NOT NULL DEFAULT 0');
   } else {
     const { DatabaseSync } = require('node:sqlite');
     const dir = path.join(__dirname, '..', 'data');
@@ -94,6 +96,7 @@ async function init() {
     sqliteDb = new DatabaseSync(path.join(dir, 'pawnan.db'));
     mode = 'sqlite';
     for (const stmt of SCHEMA) sqliteDb.prepare(stmt).run();
+    try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
   }
   return mode;
 }

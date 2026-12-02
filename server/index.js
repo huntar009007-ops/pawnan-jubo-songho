@@ -64,7 +64,7 @@ function publicMember(m, { withMobile = false } = {}) {
   if (!m) return null;
   const out = {
     id: m.id, name: m.name, address: m.address, roleInClub: m.role_in_club,
-    photoData: m.photo_data || '', isAdmin: isAdminMember(m),
+    photoData: m.photo_data || '', isAdmin: isAdminMember(m), blocked: Number(m.blocked) === 1,
     joinedAt: Number(m.created_at),
   };
   if (withMobile) out.mobile = m.mobile;
@@ -81,7 +81,9 @@ async function userFromReq(req) {
   if (!token) return null;
   const s = await db.one('SELECT * FROM sessions WHERE token = ?', [token]);
   if (!s || Number(s.expires_at) < now()) return null;
-  return db.one('SELECT * FROM members WHERE id = ?', [s.user_id]);
+  const m = await db.one('SELECT * FROM members WHERE id = ?', [s.user_id]);
+  if (!m || Number(m.blocked) === 1) return null;
+  return m;
 }
 async function requireAuth(req, res, next) {
   const u = await userFromReq(req);
@@ -130,6 +132,7 @@ app.post('/api/login', wrap(async (req, res) => {
     loginFailed(req);
     return fail(res, 401, 'Wrong mobile number or password', 'মোবাইল নম্বর বা পাসওয়ার্ড ভুল');
   }
+  if (Number(m.blocked) === 1) return fail(res, 403, 'Your account has been blocked by the admin', 'আপনার অ্যাকাউন্ট অ্যাডমিন ব্লক করেছেন — অ্যাডমিনের সাথে যোগাযোগ করুন');
   loginSucceeded(req);
   await db.q('UPDATE members SET last_login_at = ? WHERE id = ?', [now(), m.id]);
   await logActivity(m.id, 'login');
@@ -299,13 +302,32 @@ app.get('/api/admin/activity', requireAuth, requireAdmin, wrap(async (req, res) 
   ok(res, {
     members: members.map((m) => ({
       id: m.id, name: m.name, mobile: m.mobile, joinedAt: Number(m.created_at),
-      lastLoginAt: Number(m.last_login_at), isAdmin: isAdminMember(m),
+      lastLoginAt: Number(m.last_login_at), isAdmin: isAdminMember(m), blocked: Number(m.blocked) === 1,
     })),
     events: events.map((e) => ({
       id: e.id, memberName: e.member_name, memberMobile: e.member_mobile,
       type: e.type, createdAt: Number(e.created_at),
     })),
   });
+}));
+
+/* Admin only: block a member — they can no longer log in or use the app
+   (their existing sessions are ended). The admin cannot block himself. */
+app.post('/api/admin/members/:id/block', requireAuth, requireAdmin, wrap(async (req, res) => {
+  const m = await db.one('SELECT * FROM members WHERE id = ?', [req.params.id]);
+  if (!m) return fail(res, 404, 'Member not found', 'সদস্য পাওয়া যায়নি');
+  if (isAdminMember(m)) return fail(res, 400, 'The admin cannot block himself', 'অ্যাডমিন নিজেকে ব্লক করতে পারবেন না');
+  await db.q('UPDATE members SET blocked = 1 WHERE id = ?', [m.id]);
+  await db.q('DELETE FROM sessions WHERE user_id = ?', [m.id]);
+  ok(res, {});
+}));
+
+/* Admin only: unblock a member. */
+app.post('/api/admin/members/:id/unblock', requireAuth, requireAdmin, wrap(async (req, res) => {
+  const m = await db.one('SELECT * FROM members WHERE id = ?', [req.params.id]);
+  if (!m) return fail(res, 404, 'Member not found', 'সদস্য পাওয়া যায়নি');
+  await db.q('UPDATE members SET blocked = 0 WHERE id = ?', [m.id]);
+  ok(res, {});
 }));
 
 /* Admin only: remove a member (the admin cannot remove himself). */

@@ -250,7 +250,7 @@ function drawMembers(q) {
   list.innerHTML = `<p class="muted">মোট ${toBn(rows.length)} জন সদস্য</p>` + (rows.map((m) => `
     <button type="button" class="member-row" data-member="${m.id}">
       ${avatarHtml(m.photoData, m.name)}
-      <span class="m-info"><span class="m-name">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}</span><br><span class="m-sub">${esc(m.roleInClub)} · ${esc(m.address)}</span></span>
+      <span class="m-info"><span class="m-name">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</span><br><span class="m-sub">${esc(m.roleInClub)} · ${esc(m.address)}</span></span>
       <span aria-hidden="true">›</span>
     </button>`).join('') || '<p class="muted">কেউ পাওয়া যায়নি।</p>');
   list.querySelectorAll('[data-member]').forEach((b) => b.addEventListener('click', () => openMember(b.dataset.member)));
@@ -268,16 +268,27 @@ async function openMember(id) {
       <button type="button" class="small-btn" id="backToMembers">← সদস্য তালিকায় ফিরুন</button>
       <div class="card profile-head" style="margin-top:12px">
         ${avatarHtml(m.photoData, m.name, true)}
-        <h3 style="font-size:1.3rem">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}</h3>
+        <h3 style="font-size:1.3rem">${esc(m.name)}${m.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''}${m.blocked ? '<span class="blocked-badge">ব্লক করা</span>' : ''}</h3>
         <div class="kv">
           <span class="k">ভূমিকা</span><span class="v">${esc(m.roleInClub)}</span>
           <span class="k">ঠিকানা</span><span class="v">${esc(m.address) || '—'}</span>
           <span class="k">মোবাইল</span><span class="v"><a href="tel:${esc(m.mobile)}">${esc(toBn(m.mobile))}</a></span>
           <span class="k">যোগদান</span><span class="v">${fmtDate(m.joinedAt)}</span>
         </div>
-        ${me.isAdmin && !m.isAdmin ? '<div class="row-actions"><button type="button" class="btn-danger" id="removeMember">সদস্য সরিয়ে দিন</button></div>' : ''}
+        ${me.isAdmin && !m.isAdmin ? `<div class="row-actions">${m.blocked ? '<button type="button" class="btn-secondary" id="unblockMember">ব্লক খুলুন</button>' : '<button type="button" class="btn-danger" id="blockMember">ব্লক করুন</button>'}<button type="button" class="btn-danger" id="removeMember">সদস্য সরিয়ে দিন</button></div>` : ''}
       </div>`;
     document.getElementById('backToMembers').addEventListener('click', () => showView('members'));
+    const bm = document.getElementById('blockMember');
+    if (bm) bm.addEventListener('click', async () => {
+      if (!confirm(m.name + '-কে ব্লক করবেন? তিনি আর লগইন করতে পারবেন না।')) return;
+      try { await api('/admin/members/' + id + '/block', { method: 'POST' }); toast('সদস্যকে ব্লক করা হয়েছে'); openMember(id); }
+      catch (ex) { toast(ex.message); }
+    });
+    const ub = document.getElementById('unblockMember');
+    if (ub) ub.addEventListener('click', async () => {
+      try { await api('/admin/members/' + id + '/unblock', { method: 'POST' }); toast('ব্লক খোলা হয়েছে'); openMember(id); }
+      catch (ex) { toast(ex.message); }
+    });
     const rm = document.getElementById('removeMember');
     if (rm) rm.addEventListener('click', async () => {
       if (!confirm(m.name + '-কে সদস্য তালিকা থেকে সরিয়ে দেবেন?')) return;
