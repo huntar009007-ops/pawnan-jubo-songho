@@ -260,7 +260,6 @@ const NAV = [
   { id: 'chat', label: 'চ্যাট', icon: IC('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H12l-4.6 3.6v-3.6h-.9A2.5 2.5 0 0 1 4 13.5v-7z"/><circle cx="8.4" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.6" cy="10" r="1.15" fill="currentColor" stroke="none"/>') },
   { id: 'gallery', label: 'গ্যালারি', icon: IC('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5l4.3-3.8 3.4 2.9 2.9-2.4 4.4 3.3"/>') },
   { id: 'invite', label: 'আমন্ত্রণ', icon: IC('<path d="M20.5 3.5L10.2 13.8"/><path d="M20.5 3.5L14.2 20.5l-4-6.7-6.7-4 17-6.3z"/>') },
-  { id: 'fund', label: 'ফান্ড', icon: IC('<rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><path d="M3.5 10.2h17"/><circle cx="16.8" cy="14.4" r="1.15" fill="currentColor" stroke="none"/>') },
   { id: 'activity', label: 'আসা-যাওয়া', icon: IC('<path d="M4.6 8.6A8.5 8.5 0 1 1 3.6 13"/><path d="M3.5 4.5v4.2h4.2"/><path d="M12 8v4.5l3 1.8"/>'), admin: true },
   { id: 'profile', label: 'প্রোফাইল', icon: IC('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>') },
 ];
@@ -281,7 +280,7 @@ function showView(id) {
   document.querySelectorAll('#appMain .view').forEach((v) => v.classList.add('hidden'));
   document.getElementById('view-' + id).classList.remove('hidden');
   buildNav();
-  ({ home: renderHome, members: renderMembers, notices: renderNotices, chat: renderChat, gallery: renderGalleryView, invite: renderInvite, fund: renderFund, profile: renderProfile, activity: renderActivity }[id] || (() => {}))();
+  ({ home: renderHome, members: renderMembers, notices: renderNotices, chat: renderChat, gallery: renderGalleryView, invite: renderInvite, profile: renderProfile, activity: renderActivity }[id] || (() => {}))();
   window.scrollTo(0, 0);
 }
 function enterApp() {
@@ -300,8 +299,8 @@ async function renderHome() {
     <div class="hero-photo" style="border-radius:16px;box-shadow:var(--shadow)"><img src="hero.jpg" alt="পাওনান যুব সংঘের দল"></div>
     <p class="muted" style="text-align:center;margin:10px 0 16px">স্বাগতম, <strong>${esc(me.name)}</strong>${me.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ''} · মোট সদস্য: ${count} জন</p>
     <div class="quick-bar">
-      <button type="button" class="quick-btn q-fund" data-quick="fund"><span class="q-ic">💰</span>চাঁদা দিন</button>
-      <button type="button" class="quick-btn q-ledger" data-quick="fund"><span class="q-ic">📊</span>আয়-ব্যয়</button>
+      <button type="button" class="quick-btn q-fund" data-quick="members"><span class="q-ic">👥</span>সদস্যরা</button>
+      <button type="button" class="quick-btn q-ledger" data-quick="notices"><span class="q-ic">📢</span>নোটিশ</button>
       <button type="button" class="quick-btn q-gallery" data-quick="gallery"><span class="q-ic">🖼️</span>গ্যালারি</button>
     </div>
     <article class="notice">
@@ -702,72 +701,6 @@ document.addEventListener('DOMContentLoaded', tickCountdown);
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('কপি হয়েছে ✓'); }
   catch (_) { toast('কপি হয়নি — হাতে কপি করুন'); }
-}
-
-/* ------------------------------------------------------------------- fund */
-async function renderFund() {
-  const el = document.getElementById('view-fund');
-  el.innerHTML = `<h2 class="view-title">ফান্ডের হিসাব</h2>
-    <div class="pay-card">
-      <h3>ফান্ডে টাকা পাঠান</h3>
-      <div class="pay-chips"><span class="chip bkash">বিকাশ</span><span class="chip nagad">নগদ</span></div>
-      <p class="pay-num">01608-728827</p>
-      <button type="button" class="btn-secondary" id="copyPayNum">📋 নম্বর কপি করুন</button>
-      <p class="pay-note">টাকা পাঠিয়ে অ্যাডমিনকে জানিয়ে দিন — আপনার নামে এন্ট্রি যোগ হয়ে যাবে।</p>
-    </div>
-    <div id="fundTotal"></div>
-    <div id="fundTop"></div>
-    ${me.isAdmin ? `<div class="card"><h3>নতুন এন্ট্রি যোগ করুন</h3>
-      <form class="inline-form" id="fundForm">
-        <label>ধরন<select id="fdKind"><option value="in">আয় — সদস্যের চাঁদা / টাকা দেওয়া</option><option value="out">ব্যয় — খরচ</option></select></label>
-        <label><span id="fdNameLbl">সদস্যের নাম</span><input id="fdName" required></label>
-        <label>পরিমাণ (টাকা)<input id="fdAmount" type="number" min="1" required></label>
-        <label>তারিখ<input id="fdDate" type="date" required></label>
-        <label>নোট (ঐচ্ছিক)<input id="fdNote" placeholder="যেমন: মাসিক চাঁদা"></label>
-        <p class="form-error" id="fdError"></p>
-        <button class="btn-primary" type="submit">যোগ করুন</button>
-      </form></div>` : ''}
-    <div id="fundList"><p class="muted">লোড হচ্ছে…</p></div>`;
-  document.getElementById('copyPayNum').addEventListener('click', () => copyText('01608728827'));
-  const fdKind = document.getElementById('fdKind');
-  if (fdKind) fdKind.addEventListener('change', () => {
-    document.getElementById('fdNameLbl').textContent = fdKind.value === 'out' ? 'ব্যয়ের খাত (যেমন: মাঠের খরচ)' : 'সদস্যের নাম';
-  });
-  if (me.isAdmin) {
-    document.getElementById('fdDate').value = new Date().toISOString().slice(0, 10);
-    document.getElementById('fundForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        await api('/fund', { method: 'POST', body: { memberName: document.getElementById('fdName').value.trim(), amountTaka: Number(document.getElementById('fdAmount').value), entryDate: new Date(document.getElementById('fdDate').value).getTime(), note: document.getElementById('fdNote').value.trim(), kind: document.getElementById('fdKind').value } });
-        toast('ফান্ড এন্ট্রি যোগ হয়েছে');
-        renderFund();
-      } catch (ex) { document.getElementById('fdError').textContent = ex.message; }
-    });
-  }
-  try {
-    const r = await api('/fund');
-    document.getElementById('fundTotal').innerHTML = `<div class="fund-summary">
-      <div class="fs-box in"><span class="fs-lbl">মোট আয়</span><span class="fs-amt">৳ ${toBn((r.totalIn || 0).toLocaleString('en-IN'))}</span></div>
-      <div class="fs-box out"><span class="fs-lbl">মোট ব্যয়</span><span class="fs-amt">৳ ${toBn((r.totalOut || 0).toLocaleString('en-IN'))}</span></div>
-      <div class="fs-box bal"><span class="fs-lbl">বর্তমান ব্যালেন্স</span><span class="fs-amt">৳ ${toBn((r.balance || 0).toLocaleString('en-IN'))}</span></div>
-    </div>`;
-    const sums = {};
-    (r.entries || []).filter((f) => f.kind !== 'out').forEach((f) => { sums[f.memberName] = (sums[f.memberName] || 0) + f.amountTaka; });
-    const top3 = Object.entries(sums).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    const medals = ['🥇', '🥈', '🥉'];
-    document.getElementById('fundTop').innerHTML = top3.length ? `<div class="card top-donors"><h3>🏆 শীর্ষ দাতা</h3>${top3.map((t, i) => `<div class="td-row"><span class="td-medal">${medals[i]}</span><span class="td-name">${esc(t[0])}</span><span class="td-amt">৳ ${toBn(t[1].toLocaleString('en-IN'))}</span></div>`).join('')}</div>` : '';
-    const list = document.getElementById('fundList');
-    list.innerHTML = r.entries.map((f) => `
-      <div class="card fund-row ${f.kind === 'out' ? 'is-out' : 'is-in'}">
-        <div><strong>${esc(f.memberName)}</strong><br><span class="muted">${fmtDate(f.entryDate)}${f.note ? ' · ' + esc(f.note) : ''}</span></div>
-        <div><span class="amt">${f.kind === 'out' ? '−' : '+'} ৳ ${toBn(f.amountTaka.toLocaleString('en-IN'))}</span>
-        ${me.isAdmin ? `<br><button type="button" class="chat-del" data-del-fund="${f.id}">মুছুন</button>` : ''}</div>
-      </div>`).join('') || '<p class="muted">এখনো কোনো এন্ট্রি নেই।</p>';
-    list.querySelectorAll('[data-del-fund]').forEach((b) => b.addEventListener('click', async () => {
-      if (!confirm('এই এন্ট্রিটি মুছে দেবেন?')) return;
-      try { await api('/fund/' + b.dataset.delFund, { method: 'DELETE' }); renderFund(); } catch (ex) { toast(ex.message); }
-    }));
-  } catch (ex) { document.getElementById('fundList').innerHTML = `<p class="form-error">${esc(ex.message)}</p>`; }
 }
 
 /* ------------------------------------------------------------- ID card */

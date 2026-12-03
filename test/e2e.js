@@ -65,7 +65,7 @@ async function waitUp() {
     r = await call('GET', '/api/notices');
     check('notices blocked without login (401)', r.status === 401);
     r = await call('GET', '/api/fund');
-    check('fund blocked without login (401)', r.status === 401);
+    check('fund system is off (404)', r.status === 404);
     r = await call('GET', '/api/admin/activity');
     check('activity blocked without login (401)', r.status === 401);
 
@@ -151,25 +151,11 @@ async function waitUp() {
     r = await call('GET', '/api/invites', { token: adminToken });
     check('unregistered invite shows joined=false', r.data.invites.find((i) => i.name === 'সালাম').joined === false);
 
-    /* --- fund: member view-only, admin manages --- */
-    r = await call('POST', '/api/fund', { token: memberToken, body: { memberName: 'করিম উদ্দিন', amountTaka: 500 } });
-    check('member cannot add fund entry (403)', r.status === 403);
-    r = await call('POST', '/api/fund', { token: adminToken, body: { memberName: 'করিম উদ্দিন', amountTaka: 500, entryDate: Date.now(), note: 'মাসিক চাঁদা' } });
-    check('admin adds fund entry', r.status === 200);
-    const fundId = r.data.entry.id;
-    r = await call('POST', '/api/fund', { token: adminToken, body: { memberName: 'Nasir Hossen', amountTaka: 1000, entryDate: Date.now() } });
-    check('admin adds second fund entry', r.status === 200);
+    /* --- fund system is OFF (removed at owner's request) --- */
+    r = await call('POST', '/api/fund', { token: adminToken, body: { memberName: 'করিম উদ্দিন', amountTaka: 500 } });
+    check('fund add is off (404)', r.status === 404);
     r = await call('GET', '/api/fund', { token: memberToken });
-    check('member views fund + total 1500', r.status === 200 && r.data.totalTaka === 1500 && r.data.entries.length === 2);
-    r = await call('PUT', '/api/fund/' + fundId, { token: adminToken, body: { amountTaka: 600 } });
-    check('admin edits fund entry', r.status === 200);
-    r = await call('GET', '/api/fund', { token: adminToken });
-    check('fund total updates to 1600', r.data.totalTaka === 1600);
-    r = await call('DELETE', '/api/fund/' + fundId, { token: memberToken });
-    check('member cannot delete fund entry (403)', r.status === 403);
-    r = await call('DELETE', '/api/fund/' + fundId, { token: adminToken });
-    check('admin deletes fund entry', r.status === 200);
-
+    check('fund view is off (404)', r.status === 404);
     /* --- admin activity view --- */
     r = await call('GET', '/api/admin/activity', { token: memberToken });
     check('member blocked from activity view (403)', r.status === 403);
