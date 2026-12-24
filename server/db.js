@@ -118,6 +118,7 @@ async function init() {
     await pool.query('ALTER TABLE members ADD COLUMN IF NOT EXISTS verified BIGINT NOT NULL DEFAULT 0');
     await pool.query('ALTER TABLE showcase_members ADD COLUMN IF NOT EXISTS vip BIGINT NOT NULL DEFAULT 0');
     await pool.query("ALTER TABLE fund_entries ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'in'");
+    await pool.query("DELETE FROM banners WHERE id IN ('bn_ad21b037ba324f4d45bce452','bn_c2f0f7b1dd747696ea713eaf','bn_7e605fa46122b29ad1f78149','bn_aa9b6502da2d2124faaf29af','bn_dd63f13a5bb68da0ff70db61','bn_32766934ba3a00c84bc4eec1','bn_b2409e03670f7b058f55ea33','bn_7a387c5f9f345679a44827a1','bn_7a56fa7922901d60677115e8')"); // one-time: old 16-Dec player ad banners removed at owner request
   } else {
     const { DatabaseSync } = require('node:sqlite');
     const dir = path.join(__dirname, '..', 'data');
@@ -130,6 +131,7 @@ async function init() {
     try { sqliteDb.prepare('ALTER TABLE members ADD COLUMN verified INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
     try { sqliteDb.prepare('ALTER TABLE showcase_members ADD COLUMN vip INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* column already exists */ }
     try { sqliteDb.prepare("ALTER TABLE fund_entries ADD COLUMN kind TEXT NOT NULL DEFAULT 'in'").run(); } catch (e) { /* column already exists */ }
+    sqliteDb.prepare("DELETE FROM banners WHERE id IN ('bn_ad21b037ba324f4d45bce452','bn_c2f0f7b1dd747696ea713eaf','bn_7e605fa46122b29ad1f78149','bn_aa9b6502da2d2124faaf29af','bn_dd63f13a5bb68da0ff70db61','bn_32766934ba3a00c84bc4eec1','bn_b2409e03670f7b058f55ea33','bn_7a387c5f9f345679a44827a1','bn_7a56fa7922901d60677115e8')").run(); // one-time: old 16-Dec player ad banners removed at owner request
   }
   return mode;
 }
