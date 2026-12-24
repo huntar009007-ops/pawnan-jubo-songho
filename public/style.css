@@ -375,3 +375,12 @@ input,textarea,select{font-family:inherit;font-size:1rem}
 .td-amt{font-weight:800;color:#15803d}
 .id-card-box{text-align:center}
 .id-card-box .muted{margin:4px 0 12px}
+
+/* updated Season-4 photo slider + gallery */
+.bslider-new{border:2px solid var(--yellow);border-radius:22px}
+.bslider-new .bslide img{width:100%;height:min(62vw,420px);object-fit:cover;display:block}
+.bslider-new .bslide-cap{background:linear-gradient(transparent,rgba(4,24,14,.88));padding:34px 16px 26px}
+.bslide-title{font-size:1.12rem;font-weight:800;margin-top:6px}
+.gallery{gap:14px}
+.g-item{border:2px solid rgba(255,193,7,.55);border-radius:18px}
+.g-item:active{transform:scale(.98)}

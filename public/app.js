@@ -2,6 +2,7 @@
 /* পাওনান যুব সংঘ — member app frontend (vanilla JS, same pattern as NASIBA). */
 
 const GALLERY = [
+  ...(window.NEW_GALLERY || []),
   { src: 'gallery-1.jpg', cap: 'দলীয় ছবি — রাতের ম্যাচে আমাদের দল' },
   { src: 'gallery-2.jpg', cap: 'জয়ের উদ্‌যাপনে সবাই একসাথে' },
   { src: 'gallery-3.jpg', cap: 'চ্যাম্পিয়ন ট্রফি হাতে' },
@@ -12,7 +13,6 @@ const GALLERY = [
   { src: 'gallery-8.jpg', cap: 'পুরস্কার বিতরণী অনুষ্ঠান — মঞ্চে ট্রফি হস্তান্তর' },
   { src: 'gallery-9.jpg', cap: 'চ্যাম্পিয়ন ট্রফি হাতে পাওনান বিডি টাইগার্স' },
   { src: 'gallery-10.jpg', cap: 'রানার্স-আপ পাওনান কিংস XI — ট্রফি হাতে দুই খেলোয়াড়' },
-  ...(window.NEW_GALLERY || []),
 ];
 
 const BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -124,20 +124,21 @@ const appEl = document.getElementById('app');
 let sliderTimer = null;
 function defaultBannerHtml() {
   return `<div class="bslider"><div class="bslide on bslide-default">
-    <span class="ad-tag">বিজ্ঞাপন</span>
-    <div class="bd-title">PAWNAN PREMIER LEAGUE</div>
-    <div class="bd-sub">ডে-নাইট ক্রিকেট টুর্নামেন্ট · ১৬ ডিসেম্বর</div>
+    <span class="ad-tag">PPL 2026 · SEASON 4</span>
+    <div class="bd-title">🏆 পাওনান বিডি টাইগার্স — চ্যাম্পিয়ন</div>
+    <div class="bd-sub">পাওনান প্রিমিয়ার লিগ সিজন ৪ সফলভাবে শেষ হয়েছে</div>
     <div class="bd-place">পাওনান · হাটিপাড়া, বংখুরী · মানিকগঞ্জ সদর</div>
   </div></div>`;
 }
-function bannerSliderHtml(banners) {
-  if (!banners || !banners.length) return defaultBannerHtml();
-  const slides = banners.map((b, i) => `
-    <div class="bslide${i === 0 ? ' on' : ''}"><img src="${b.photoData}" alt="${esc(b.title || 'বিজ্ঞাপন')}">${b.title ? `<div class="bslide-cap">${esc(b.title)}</div>` : ''}</div>`).join('');
-  const multi = banners.length > 1;
-  return `<div class="bslider">${slides}
-    ${multi ? `<button type="button" class="barrow prev" aria-label="আগের ছবি">‹</button><button type="button" class="barrow next" aria-label="পরের ছবি">›</button>
-    <div class="bdots">${banners.map((_, i) => `<button type="button" class="bdot${i === 0 ? ' on' : ''}" data-dot="${i}" aria-label="ছবি ${i + 1}"></button>`).join('')}</div>` : ''}
+function bannerSliderHtml() {
+  const all = window.NEW_GALLERY || [];
+  const pick = [0, 14, 1, 8, 11].map((i) => all[i]).filter(Boolean);
+  if (!pick.length) return defaultBannerHtml();
+  const slides = pick.map((b, i) => `
+    <div class="bslide${i === 0 ? ' on' : ''}"><img src="${b.src}" alt="${esc(b.cap)}"><div class="bslide-cap"><span class="ad-tag">PPL 2026 · SEASON 4</span><div class="bslide-title">${esc(b.cap.replace('PPL 2026 Season 4 — ', ''))}</div></div></div>`).join('');
+  return `<div class="bslider bslider-new">${slides}
+    <button type="button" class="barrow prev" aria-label="আগের ছবি">‹</button><button type="button" class="barrow next" aria-label="পরের ছবি">›</button>
+    <div class="bdots">${pick.map((_, i) => `<button type="button" class="bdot${i === 0 ? ' on' : ''}" data-dot="${i}" aria-label="ছবি ${i + 1}"></button>`).join('')}</div>
   </div>`;
 }
 function initSlider(root) {
@@ -158,10 +159,9 @@ function initSlider(root) {
   dots.forEach((d) => d.addEventListener('click', () => go(+d.dataset.dot)));
   sliderTimer = setInterval(() => go(idx + 1), 4000);
 }
-async function loadBannersInto(el) {
+function loadBannersInto(el) {
   if (!el) return;
-  try { const r = await api('/banners'); el.innerHTML = bannerSliderHtml(r.banners); }
-  catch (e) { el.innerHTML = defaultBannerHtml(); }
+  el.innerHTML = bannerSliderHtml();
   initSlider(el);
 }
 loadBannersInto(document.getElementById('landingBanner'));
@@ -306,13 +306,13 @@ async function renderHome() {
     </div>
     <article class="notice">
       <div class="notice-banner">
-        <div class="notice-date"><div class="d">১৬</div><div class="m">ডিসেম্বর</div></div>
-        <div><h3>পাওনান প্রিমিয়ার লিগ (PPL)</h3><p>ডে-নাইট ক্রিকেট টুর্নামেন্ট</p></div>
+        <div class="notice-date"><div class="d">🏆</div><div class="m">সিজন ৪</div></div>
+        <div><h3>পাওনান প্রিমিয়ার লিগ (PPL)</h3><p>সিজন ৪ — চ্যাম্পিয়ন পাওনান বিডি টাইগার্স 🏆</p></div>
       </div>
       <div class="notice-body">
-        <p>পাওনান যুব সংঘের আয়োজনে <strong>পাওনান প্রিমিয়ার লিগ (PPL)</strong> ডে-নাইট ক্রিকেট টুর্নামেন্ট — স্থান: পাওনান, হাটিপাড়া, বংখুরী, মানিকগঞ্জ সদর।</p>
+        <p>পাওনান যুব সংঘের আয়োজনে <strong>পাওনান প্রিমিয়ার লিগ (PPL) সিজন ৪</strong> সফলভাবে শেষ হয়েছে — চ্যাম্পিয়ন <strong>পাওনান বিডি টাইগার্স</strong>।</p>
         <div class="ppl-count" data-countdown></div>
-        <div class="invite-banner">সবাই আমন্ত্রিত — মাঠে দেখা হবে!</div>
+        <div class="invite-banner">সিজন ৪-এর সব ছবি গ্যালারিতে দেখুন 📸</div>
       </div>
     </article>
     <div class="about" style="margin-top:14px">
@@ -323,7 +323,7 @@ async function renderHome() {
       <h3>বিজ্ঞাপনের ছবি — উপরে দেখায়</h3>
       <p class="muted">এখানে ছবি বসালে অ্যাপ আর ওয়েবসাইটের একদম উপরে বড় করে দেখাবে। কয়েকটা ছবি দিলে একটার পর একটা নিজে নিজে বদলাবে।</p>
       <form class="inline-form" id="bnForm">
-        <label>ছবির উপরে লেখা (না দিলেও চলবে)<input id="bnTitle" placeholder="যেমন: পাওনান প্রিমিয়ার লিগ — ১৬ ডিসেম্বর"></label>
+        <label>ছবির উপরে লেখা (না দিলেও চলবে)<input id="bnTitle" placeholder="যেমন: পাওনান প্রিমিয়ার লিগ সিজন ৪"></label>
         <div class="photo-row"><img id="bnPhotoPreview" class="banner-preview hidden" alt=""><label class="btn-secondary file-btn">ছবি বেছে নিন<input id="bnPhoto" type="file" accept="image/*" hidden></label></div>
         <p class="form-error" id="bnError"></p>
         <button class="btn-primary" type="submit">বিজ্ঞাপন যোগ করুন</button>
